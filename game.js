@@ -54,7 +54,7 @@ sellers.src='./sellers-947d36b2fa.png'
 let shots=[],pulse=null,ground,cache=new Map()
 function drawHD(b,x,y){g.drawImage(b,x,y,b.logicalW,b.logicalH)}
 function scaled(img,x,y,w,h,W,H){
-let key=[img===atlas?1:img===houses?2:img===melee?3:img===demon?4:img===diagonal?6:img===ascended?7:img===sigils?8:img===itemsImage?9:img===stone?10:img===visages?11:img===flight?12:img===airborne?13:img===tides?14:5,x,y,w,h,W,H].join()
+let key=[img===atlas?1:img===houses?2:img===melee?3:img===demon?4:img===diagonal?6:img===ascended?7:img===sigils?8:img===itemsImage?9:img===stone?10:img===visages?11:img===flight?12:img===airborne?13:img===tides?14:img===plumes?15:5,x,y,w,h,W,H].join()
 if(!cache.has(key)){
 let b=document.createElement('canvas'),ratio=c.width>970?2:1;b.width=Math.round(W*ratio);b.height=Math.round(H*ratio);b.logicalW=W;b.logicalH=H
 let h2=b.getContext('2d');h2.imageSmoothingQuality='high';h2.drawImage(img,x,y,w,h,0,0,b.width,b.height);cache.set(key,b)}
@@ -83,8 +83,7 @@ let dir=bearing(a),v=dir===2?1:dir===6?-1:0,att=a.cd>0,age=.61-a.cd,k=Math.floor
 let j=0,cell,scale
 let hurt=a.hurt>0&&!room&&a.h<maxHealth()&&!att
 let back=dir>4,diag=dir%2
-if(!dead&&!(hurt&&big))wingPair(a,dir,big,false)
-if(big&&!dead&&!hurt){flyBody(a,dir,age);wingPair(a,dir,true,true)}
+if(big&&!dead){g.save();if(hurt)g.translate(-5,5);flyBody(a,dir,age);g.restore()}
 else if(big&&(dead||hurt)){
 let j=dead?(dead>1.17?6:dead>.81?7:8):hurt?6:3*back+(att&&age>.1&&age<.47?2:+(S(t*(a.walk?9:4))>0))
 let [img,X,Y]=extraFrame(true,j)
@@ -95,7 +94,8 @@ if(dead)return
 let index=dead?Math.min(15,12+Math.floor((1.48-dead)*4)):hurt?(back?11:10):att?(age<.2?3+4*back:age<.32?8+back:age<.43?3+4*back:8+back):4*back+(a.walk?[1,0,2,0][k]:0)
 let [tex,X,Y]=extraFrame(false,index)
 g.save();if(dead)g.globalAlpha=Math.min(1,dead*3)
-drawHero(tex,-X,-Y-(dead?0:a.walk?Math.abs(S(a.phase*pi/2))*3:S(t*3)*1.6));g.restore()
+g.translate(0,-(dead?0:a.walk?Math.abs(S(a.phase*pi/2))*3:S(t*3)*1.6))
+if(dead)drawHero(tex,-X,-Y);else shoulders(a,dir,index,tex,-X,-Y);g.restore()
 if(dead)return
 }else{
 if(big){
@@ -112,7 +112,7 @@ if(v&&att&&!big&&age>.305)g.scale(-1,1)
 let bob=big?4+S(t*4)*3:a.walk?Math.abs(S(a.phase*pi/2))*2:S(t*3)*1.6
 let slide=att&&!big?Math.max(0,S(age*10.4-0.4))*9:0
 g.translate(v?0:slide,(v||0)*slide-bob)
-drawHero(scaled(big?demon:melee,x,y,w,h,Math.round(w*scale),Math.round(h*scale)),Math.round((x-c)*scale),Math.round((y-b)*scale))
+shoulders(a,dir,j,scaled(big?demon:melee,x,y,w,h,Math.round(w*scale),Math.round(h*scale)),Math.round((x-c)*scale),Math.round((y-b)*scale))
 g.restore()}
 g.save();g.globalCompositeOperation='lighter'
 if(att&&!big){
@@ -785,7 +785,7 @@ box(49,y,862,71,'#111e29dc');line(48,y,911,y,'#67583f');art(i,100,y+65,60)
 label(name,156,y+43,21,gold,'left');label(task,392,y+43,17,'#e4e6df','left');label(done?'✓ Завершено':'◆',880,y+43,16,done?'#92dbb1':gold,'right')})}
 
 function frame(){if(resizePending){fitGame();resizePending=false}
-if(!tides.naturalWidth||!airborne.naturalWidth||!visages.naturalWidth||!flight.naturalWidth||!sigils.naturalWidth||!diagonal.naturalWidth||!ascended.naturalWidth||!itemsImage.naturalWidth||!roomsImage.naturalWidth||!melee.naturalWidth||!demon.naturalWidth||!sellers.naturalWidth||!cast.naturalWidth||!lake.naturalWidth||!atlas.naturalWidth||!stone.naturalWidth||!nature.naturalWidth)return;if(!portraits.naturalWidth||!panorama.naturalWidth||!houses.naturalWidth)return
+if(!plumes.naturalWidth||!tides.naturalWidth||!airborne.naturalWidth||!visages.naturalWidth||!flight.naturalWidth||!sigils.naturalWidth||!diagonal.naturalWidth||!ascended.naturalWidth||!itemsImage.naturalWidth||!roomsImage.naturalWidth||!melee.naturalWidth||!demon.naturalWidth||!sellers.naturalWidth||!cast.naturalWidth||!lake.naturalWidth||!atlas.naturalWidth||!stone.naturalWidth||!nature.naturalWidth)return;if(!portraits.naturalWidth||!panorama.naturalWidth||!houses.naturalWidth)return
 if(mode==='settings'){configUI();return}
 if(mode==='help'){
 world();box(0,0,960,540,'#02071281');panel(166,57,628,414)
@@ -1282,6 +1282,7 @@ function bearing(a){return (Math.round((a.view??pi)*4/pi)%8+8)%8}
 function extraFrame(big,j){
 let n=big?3:4,img=big?ascended:diagonal,b=img.naturalWidth/n,x=Math.round(j%n*b),y=Math.round(Math.floor(j/n)*b),w=Math.floor(b)
 let h=big?238:131
+if(!big&&j===6)return [scaled(img,x,y,w-18,w,h-8,h),61,127]
 return [scaled(img,x,y,w,w,h,h),big?[132,124,111,130,114,106,135,118,118][j]:[66,68,64,59,66,66,61,55,56,52,66,66,66,66,66,66][j],big?(j>=6?196:218):127]}
 
 const sections=[
@@ -1432,108 +1433,79 @@ const visages=new Image(),flight=new Image()
 visages.src='./visages-9417dc97a3.png'
 flight.src='./flight-20813b9b1d.png'
 let beat=0
-function wingPair(a,dir,big,front){
-let side=dir===0||dir===4,diag=dir%2,rear=dir>=5
-let attack=a.cd>0?S(pi*(.61-a.cd)/.61):0
-let open=big&&pulse?1-Math.pow(1-clamp(pulse.age/.42,0,1),3):1
-for(let wing of [1,-1]){
-let near=wing<0
-if(front!==Boolean(big&&(rear&&!diag||(diag&&rear||side)&&near)))continue
-let phase=beat+(near?0:.1),lift=S(phase),lag=S(phase-.76)
-let size=big?(.45+.55*open):.49+.08*attack
+const plumes=new Image()
+plumes.src='./plumes-84fb286e75.png'
+// Source rectangles and the pivot on the inner row of scales.
+const pinions=[
+[28,0,252,395,52,222],[422,5,320,364,442,220],[814,34,425,308,836,229],
+[3,422,419,306,23,601],[426,417,393,336,443,602],[826,414,361,388,846,605],
+[27,800,230,454,58,986],[421,804,340,440,450,985],[812,805,442,434,845,987]]
+function pinion(index,side,phase,spread,attack,large,depth,alpha){
+let [x,y,w,h,root,base]=pinions[index],size=large?.428:.205
+let W=Math.round(w*size),H=Math.round(h*size)
+let tex=scaled(plumes,x,y,w,h,W,H)
+let dx=(x-root)*size,dy=(y-base)*size
 g.save()
-g.translate(side?-10:diag?(near?-17:4):wing*(big?16:10),big?-134-floatOffset(a):-79+S(t*3))
-let projection=side?(near?-.96:-.68):diag?(near?-1:.58):wing
-g.scale(projection*size,size)
-if(side&&!near){g.translate(0,-23);g.globalAlpha=.73}
-let spread=big?.88+.12*C(phase)+attack*.08:.6+.2*C(phase)+attack*.37
-let X=53*spread,Y=-33-18*lift-attack*10
-let tips=[]
-for(let i=0;i<5;i++){
-let f=i/4,sweep=S(phase-.6-f*.45)
-tips.push([(162-106*f)*spread+12*C(phase-f),Y-9+f*130-sweep*(big?34:32)+(!big?f*14:0)])}
-tips.push([0,24])
-function bone(x,y,u,v,bend,w){
-let cx=(x+u)*.5+bend,cy=(y+v)*.5-10,dx=u-x,dy=v-y,len=Math.hypot(dx,dy)||1,nx=dy/len*w,ny=-dx/len*w
-g.beginPath();g.moveTo(x-nx,y-ny);g.quadraticCurveTo(cx-nx,cy-ny,u,v);g.quadraticCurveTo(cx+nx,cy+ny,x+nx,y+ny);g.closePath();g.fillStyle='#160f1d';g.fill()
-g.lineWidth=.9;g.strokeStyle='#985259';g.stroke()
-g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(cx,cy,u,v);g.strokeStyle='#5e3842';g.lineWidth=w*.65;g.stroke()
-g.beginPath();g.moveTo(x+nx*.65,y+ny*.65);g.quadraticCurveTo(cx+nx*.4,cy+ny*.4,u,v);g.strokeStyle='#cca090';g.lineWidth=.7;g.stroke()}
-if(big){
-for(let i=0;i<5;i++){
-let [x,y]=tips[i],[u,v]=tips[i+1],cx=(x+u)*.42,cy=(y+v)*.5-24+lag*8
-let grad=g.createLinearGradient(X,Y,x,y)
-grad.addColorStop(0,'#1b111e');grad.addColorStop(.42,'#672433');grad.addColorStop(.8,'#3b1725');grad.addColorStop(1,'#140f19')
-g.beginPath();g.moveTo(X,Y);g.lineTo(x,y);g.quadraticCurveTo(cx,cy,u,v);g.closePath();g.fillStyle=grad;g.fill()
-g.save();g.clip();g.transform((x-X)/256,(y-Y)/256,(u-X)/256,(v-Y)/256,X,Y)
-g.drawImage(skinPattern(),0,0);g.restore()
-g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(cx,cy,u,v);g.strokeStyle='#ff53419a';g.lineWidth=1.35;g.stroke()
-for(let j=1;j<=10;j++){
-let f=j/11,z=1-f,ex=x*z*z+2*f*z*cx+u*f*f,ey=y*z*z+2*f*z*cy+v*f*f
-g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo((ex+X)/2+lag*3,(ey+Y)/2+5,ex,ey);g.strokeStyle=j%2?'#10091648':'#ff343424';g.lineWidth=j%2?2:1;g.stroke();if(j%3===1){let px=X+(ex-X)*.69,py=Y+(ey-Y)*.69;line(px,py,px+6,py+7,"#ff714a33",.8)}}}
-for(let i=4;i>=0;i--){let [x,y]=tips[i];bone(X,Y,x,y,i*2,5-i*.45)
-for(let k=1;k<=3;k++){
-let f=k*.21,px=X+(x-X)*f,py=Y+(y-Y)*f-20*f*(1-f)
-poly('#260d1c',px-4,py+2,px+3,py-4,px+10,py-6,px+4,py+2)
-line(px+2,py-3,px+10,py-6,'#ed7959',.9)}
-flare(X,Y,x,y,i,attack)}
+// Project the span of each key pose onto the same continuous stroke.
+let span=large?[209,283,394,394,369,321]:[182,294,392]
+let lo=Math.floor(spread),hi=Math.min(lo+1,span.length-1)
+let radius=span[lo]+(span[hi]-span[lo])*(spread-lo)
+g.scale(side*depth*radius/span[large?index:index-6],1)
+g.rotate((large?.165:.24)*S(phase-.47)+(large?.06:-.29)-attack*.09)
+g.globalAlpha=alpha
+drawHD(tex,dx,dy)
+let {mask,glow,spots}=emberMap(tex)
+g.globalCompositeOperation='lighter'
+g.globalAlpha=alpha*(.54+.19*S(phase+.3)+.21*attack)
+g.drawImage(glow,dx-18,dy-18)
+g.globalAlpha=alpha*(.21+.11*C(phase)+attack*.21);g.drawImage(mask,dx,dy)
+for(let i=0;i<(large?10:4)&&spots.length;i++){
+let u=(t*.88+i*.618)%1,[X,Y]=spots[(i*197+19)%spots.length]
+g.globalAlpha=alpha*(1-u)*.9
+let a=dx+X+u*14,b=dy+Y-u*19
+line(a,b,a-2,b+3,'#ff4321',1.25)}
+g.restore()}
+function shoulders(a,dir,pose,texture,x,y){
+let large=q.meta>0,side=dir===0||dir===4,diag=dir%2,rear=dir>=5
+let attack=a.cd>0?S(pi*(.61-a.cd)/.61):0
+let open=large&&pulse?1-Math.pow(1-clamp(pulse.age/.42,0,1),3):1
+let neckX,neckY
+if(large){
+let view=[2,1,0,1,2,3,4,3][dir]
+neckX=[[0,-9,-14,-8,0],[0,-4,-10,-6,0],[0,-8,-14,-9,0],[0,-9,-11,-7,0],[0,-9,-14,-7,0],[0,-10,-17,-10,0]][pose][view]
+neckY=[-135,-144,-138,-123,-132,-131][pose]
 }else{
-for(let i=4;i>=0;i--){
-let x=(147-i*11)*spread+12*lag,y=-110+i*44-lift*25-lag*28
-let dx=16+i*3,dy=25+i*4
-let grad=g.createLinearGradient(0,0,x,y)
-grad.addColorStop(0,'#180f18');grad.addColorStop(.6,'#482738');grad.addColorStop(1,'#aa4b48')
-g.beginPath();g.moveTo(0,22);g.quadraticCurveTo(x-dx-20,y-12,x,y);g.quadraticCurveTo(x-dx*.4,y+dy,0,22);g.fillStyle=grad;g.fill();g.strokeStyle='#150e19';g.lineWidth=3;g.stroke()
-bone(0,16,x,y,-4,7)
-for(let k=1;k<7;k++){
-let f=k/8,px=x*f-6,py=16+(y-16)*f-17*f*(1-f)
-poly('#2a111b',px,py,px+10,py-4,px+14,py-12,px+4,py-4)
-line(px,py,px+13,py-10,'#b86052',1.1)}
-flare(0,14,x,y,i,attack)}}
-bone(0,8,X,Y,-9,10);bone(X,Y,X+25,Y-26-lag*8,6,6)
-bone(X,Y,X-10,Y-29,3,5)
-crown(X,Y,lag);flare(0,7,X,Y,5,attack)
-g.save();g.globalCompositeOperation='lighter';light(X,Y,45+12*lift,'#ff031768');g.restore()
-g.restore()}}
+neckX=side?[-9,-10,-6,-10,-11,-12,-12,-13][pose-8]:diag?[-12,-11,-11,-9,-12,-13,-13,-9,-12,-12,-9,-9][pose]:[0,0,-1,-1,0,-1,-1,0][pose]
+neckY=side?-85:diag?-86:-83
+if(attack)neckY+=4
+if(!Number.isFinite(neckX))neckX=-8}
+let phase=beat+(large?0:.32),stride=a.walk&&!large?S(a.phase*pi/4):0
+function wing(sign){
+let close=sign<0,angle=phase+(side||diag?sign*.16:0)
+let width=side?(close?.87:.65):diag?(close?1:.56):1
+let spread=large?clamp(2.5+2.49*S(angle)-attack*.57,0,5):clamp(.85+.79*S(angle)+.48*attack,0,2)
+let index=(large?0:6)+Math.round(spread)
+let off=large?9:5
+g.save()
+g.translate(neckX+(side?0:diag?sign*off*.57:sign*off),neckY+sign*stride*2+(side||diag?(close?3:-4):0))
+g.scale(.32+open*.68,.48+open*.52)
+pinion(index,side?-1:sign,angle,spread,attack,large,width,side&&!close?.76:1)
+g.restore()}
+if(!rear||diag)wing(1)
+if(!rear&&!side)wing(-1)
+drawHero(texture,x,y)
+if(side||rear){
+if(rear&&!diag)wing(1)
+wing(-1)
+// The spine and upper shoulder plates cover the innermost barbs.
+g.save();g.translate(neckX,neckY)
+let w=large?10:7,h=large?36:24
+g.beginPath();g.moveTo(-w*.54,-h*.65);g.lineTo(w*.54,-h*.65)
+g.lineTo(w,.1*h);g.lineTo(w*.48,h*.49);g.lineTo(w*.28,h);g.lineTo(-w*.28,h)
+g.lineTo(-w*.48,h*.49);g.lineTo(-w,.1*h);g.closePath();g.clip()
+drawHD(texture,x-neckX,y-neckY);g.restore()}}
 const airborne=new Image()
 airborne.src='./airborne-dcc9cb990b.png'
-let membrane
-function skinPattern(){
-if(membrane)return membrane
-let b=membrane=document.createElement('canvas');b.width=b.height=256
-let h=b.getContext('2d'),n=713,rand01=()=>((n=n*16807%2147483647)/2147483647)
-for(let i=0;i<5200;i++){
-let x=rand01()*256,y=rand01()*256
-h.fillStyle=i%3?'#10041657':'#fe977626';h.fillRect(x,y,rand01()*3+1,rand01()*2+1)}
-function vein(x,y,angle,length,level){
-h.beginPath();h.moveTo(x,y)
-for(let j=0;j<7;j++){
-angle+=(rand01()-.5)*.45;x+=Math.cos(angle)*length/7;y+=Math.sin(angle)*length/7;h.lineTo(x,y)}
-h.lineWidth=level*.7;h.strokeStyle=['','#ff544a86','#ff37249a','#ff603bb5','#ff8a61d1'][level];h.stroke()
-if(level>1){vein(x,y,angle-.44,length*.64,level-1);vein(x,y,angle+.51,length*.76,level-1)}}
-for(let j=0;j<9;j++)vein(0,0,.07+j*.18,70+rand01()*50,4)
-return b}
-function flare(x,y,u,v,i,power){
-g.save();g.globalCompositeOperation='lighter'
-let f=.5+.5*S(beat*2-i*.57),dx=u-x,dy=v-y
-g.globalAlpha=.55+.23*f+.2*power
-for(let [width,col] of [[10,'#ed03121f'],[4,'#ff021d55'],[1.2,'#ff493ad0']])
-line(x,y,u,v,col,width)
-let z=(beat/pi+i*.23)%1
-light(x+dx*z,y+dy*z,17+10*power,'#ff051359')
-light(u,v,17+8*f,'#ff091878')
-for(let j=0;j<2;j++){
-let q=(t*1.6+i*.31+j*.5)%1
-g.globalAlpha=(1-q)*.9;let a=u+q*(14+6*C(i)),b=v-q*26
-line(a,b,a-2,b+4,'#ff5d38',1.8)}
-g.restore()}
-function crown(X,Y,lag){
-for(let i=0;i<4;i++){
-let x=X-i*6,y=Y+i*4
-poly('#100f1d',x-11,y+4,x-2,y-9,x+15,y-20-lag*4,x+7,y-1,x+1,y+7)
-poly('#7d3440',x-10,y+3,x-1,y-8,x+13,y-17-lag*4,x,y-4)
-line(x-8,y+1,x,y-7,'#e18969',1)
-line(x,y-4,x+11,y-15-lag*4,'#f03732',1.3)}}
 function floatOffset(a){
 let wind=a.cd>0?S(pi*(.61-a.cd)/.61):0
 return 11+7*S(beat-.9)+2*S(beat*2)+wind*4}
@@ -1546,13 +1518,13 @@ let bob=floatOffset(a),slide=attack?S(pi*clamp((age-.15)/.36,0,1))*8:0
 g.save();g.translate(slide*Math.abs(C(a.view))+2.6*C(beat-.45),slide*S(a.view)-bob)
 if(row>=4){
 let x=[228,613,985,1360,1752][i]
-drawHero(scaled(flight,x-150,row===5?397:0,330,396,165,198),-75,-193)
+shoulders(a,dir,row,scaled(flight,x-150,row===5?397:0,330,396,165,198),-75,-193)
 }else{
 let start=[0,287,556,841][row],h=[287,267,282,281][row]
 let l=[20,297,558,844,1099][i],w=[268,258,263,253,289][i]
 let center=[[164,452,706,974,1238],[163,435,697,973,1237],[161,430,691,967,1239],[162,433,688,970,1240]][row][i]
 let height=[192,181,189,182][row],ratio=height/h
-drawHero(scaled(airborne,l,start,w,h,Math.round(w*ratio),height),Math.round((l-center)*ratio),-191+(row===3?9:0))}
+shoulders(a,dir,row,scaled(airborne,l,start,w,h,Math.round(w*ratio),height),Math.round((l-center)*ratio),-191+(row===3?9:0))}
 if(row===3||row===5){
 let x=(row===5?[0,44,55,56,0]:[0,16,30,22,0])[i],y=row===5?-136:-111
 g.save();g.globalCompositeOperation='lighter';light(x,y,44,'#ff061967')
@@ -1702,6 +1674,6 @@ g.restore()}}
 function loop(now){let d=Math.min(.05,(now-last)/1000);last=now;t+=d;if(mode==='play')update(d);frame();requestAnimationFrame(loop)}
 let last=performance.now()
 const loader=document.getElementById('loader')
-const resources=[nature,atlas,stone,melee,demon,sellers,cast,lake,panorama,houses,portraits,roomsImage,itemsImage,sigils,diagonal,ascended,visages,flight,airborne,tides]
+const resources=[nature,atlas,stone,melee,demon,sellers,cast,lake,panorama,houses,portraits,roomsImage,itemsImage,sigils,diagonal,ascended,visages,flight,airborne,tides,plumes]
 let loaded=0
 Promise.all(resources.map(im=>im.decode().then(()=>{loader.textContent='Загрузка долины · '+(++loaded)+' / '+resources.length}))).then(()=>{loader.remove();last=performance.now();requestAnimationFrame(loop)}).catch(()=>{loader.textContent='Ошибка загрузки. Обновите страницу.'})
