@@ -54,18 +54,18 @@ sellers.src='./sellers-947d36b2fa.png'
 let shots=[],pulse=null,ground,cache=new Map()
 function drawHD(b,x,y){g.drawImage(b,x,y,b.logicalW,b.logicalH)}
 function scaled(img,x,y,w,h,W,H){
-let key=[img===atlas?1:img===houses?2:img===melee?3:img===demon?4:img===diagonal?6:img===ascended?7:img===sigils?8:img===itemsImage?9:img===stone?10:img===visages?11:img===flight?12:img===airborne?13:5,x,y,w,h,W,H].join()
+let key=[img===atlas?1:img===houses?2:img===melee?3:img===demon?4:img===diagonal?6:img===ascended?7:img===sigils?8:img===itemsImage?9:img===stone?10:img===visages?11:img===flight?12:img===airborne?13:img===tides?14:5,x,y,w,h,W,H].join()
 if(!cache.has(key)){
 let b=document.createElement('canvas'),ratio=c.width>970?2:1;b.width=Math.round(W*ratio);b.height=Math.round(H*ratio);b.logicalW=W;b.logicalH=H
 let h2=b.getContext('2d');h2.imageSmoothingQuality='high';h2.drawImage(img,x,y,w,h,0,0,b.width,b.height);cache.set(key,b)}
 return cache.get(key)}
 let plazaHD;function terrainLayer(){
 if(!ground){
-ground=document.createElement('canvas');ground.width=6000;ground.height=1800
+ground=document.createElement('canvas');ground.width=8400;ground.height=1800
 let prev=g;g=ground.getContext('2d');stones();seed=76
-for(let i=0;i<17500;i++){let x=rand()*6000,y=rand()*1790;line(x,y,x+8,y-2,'#97bbb12b',2)}
+for(let i=0;i<17500;i++){let x=rand()*8400,y=rand()*1790;line(x,y,x+8,y-2,'#97bbb12b',2)}
 g=prev}
-let w=Math.min(6000-cam,960/zoom),y=Math.max(0,cy),h=Math.min(1800,cy+540/zoom)-y
+let w=Math.min(8400-cam,960/zoom),y=Math.max(0,cy),h=Math.min(1800,cy+540/zoom)-y
 if(h>0)g.drawImage(ground,cam,y,w,h,cam,y,w,h)
 if(c.width>970&&cam<2300&&cam+w>1150&&y<1040){
 if(!plazaHD){
@@ -260,12 +260,18 @@ shadow(x,y,48)
 g.save();g.translate(x,y);g.scale(f,1)
 if(a.flash>0){light(0,-53,73,'#ff3309ce');for(let i=0;i<8;i++){let r=15+(.15-a.flash)*270;line(C(i*2.4)*r,-53+S(i*2.4)*r,C(i*2.4)*(r+14),-53+S(i*2.4)*(r+14),'#ff6037',2)}}if(a.flash>0)g.filter='brightness(2.5)'
 if(enemy&&a.boss){light(0,-62,104,'#b52aff8f');g.scale(1.23,1.23)}
-if(enemy)monster(a);else terror(a)
-if(enemy)for(let i=0;i<a.h;i++)box(i*13-(a.boss?51:18),-114,10,3,a.boss?'#cf70ff':'#ff7653')
+if(enemy&&a.warden){
+let y=4*S(t*4)-6
+if(a.w>0){g.strokeStyle='#ff814b';g.lineWidth=2;g.beginPath();g.ellipse(0,0,85,40,0,0,pi*2);g.stroke()}
+coastSprite(7,a.hit>0?16:0,y,131);light(0,y-103,54,'#2bf7dc67')
+}else if(enemy)monster(a);else terror(a)
+if(enemy)for(let i=0;i<a.h;i++)box(i*13-(a.warden?77:a.boss?51:18),a.warden?-148:-114,10,3,a.boss?'#cf70ff':'#ff7653')
 g.restore()}
 function sceneryArt(a){
 let [n,x,y,id]=a
 if(x<cam-150||x>cam+960/zoom+150||y<cy-20||y>cy+540/zoom+570)return
+if(id==='crag'){g.save();if(Math.abs(p.x-x)<67&&p.y<y&&p.y>y-136)g.globalAlpha=.38;coastSprite(6,x,y,119);g.restore();return}
+if(id in eastArt){coastDraw(x,y,id);return}
 let i=({marta:2,anna:2,witch:5,rada:5,leo:4,pilgrim:4,fire:7,camp:7,lamp:6,house:8,mill:8,bell:9,tower:9,beacon:9,market:10,altar:11,crypt:11})[id]
 if(id==='pier')return;if(i===undefined){sprite(a);return}
 let h=[0,0,101,0,106,100,127,82,566,405,187,162][i]
@@ -299,7 +305,11 @@ ctx.fillStyle='#132526';ctx.fillRect(0,0,512,512)
 for(let i=0;i<19000;i++){let x=rand()*512,y=rand()*512;ctx.fillStyle=['#243634','#0a1a1e','#1c3231','#102027','#2b3831'][i%5];ctx.fillRect(x,y,rand()*8,rand()*4)
 if(i%49===0){ctx.fillStyle=i%3?'#3b4a39':'#735638';for(let j=0;j<4;j++)ctx.fillRect(x+rand()*12,y+rand()*7,3,1.5)}}
 window.moss=g.createPattern(earth,'repeat')}
-box(0,0,6000,1800,moss);for(let r of roads)path(r,'#453931',74);g.globalAlpha=.74;for(let r of roads)path(r,pavement,68);g.restore()
+box(0,0,8400,1800,moss)
+let haze=g.createLinearGradient(5800,0,8400,0)
+haze.addColorStop(0,'#06101b00');haze.addColorStop(.4,'#0d4c5660');haze.addColorStop(1,'#29143877');box(5800,0,2600,1800,haze)
+for(let j=0;j<55;j++)light(6080+j*647%2310,100+j*271%1550,134,j%2?'#68978d24':'#05071d6b')
+for(let r of roads)path(r,'#453931',74);g.globalAlpha=.74;for(let r of roads)path(r,pavement,68);g.restore()
 drawPlaza()}
 function drawPlaza(){g.save();g.beginPath();g.rect(1150,0,1150,1040);g.clip()
 box(1150,0,1150,1040,pavement);box(1150,0,1150,1040,'#06091555')
@@ -322,7 +332,7 @@ const blocks=[[1330,218],[1530,194],[1900,191],[1250,961],[1600,984],[2170,951],
 
 const saveKey='ashbell_world_1'
 let q,cam=0,cy=0,near,dialog,notice='',timer=0,sw=0
-function start(load){
+function start(load){dead=0;
 q={x:1610,y:480,h:6};if(load)try{Object.assign(q,JSON.parse(localStorage.getItem(saveKey)))}catch{}
 if(q.h<=0){q.x=1660;q.y=520;q.h=6;q.meta=0}if(!q.city){q.x=1610;q.y=480;q.city=true}
 p={x:q.x,y:q.y,h:q.h,f:-1,dash:0,roll:0,inv:0,cd:0,phase:0,vertical:0}
@@ -336,6 +346,7 @@ function goal(){return q.end?'Вернись к Марте за эпилогом
 function use(inside=false){
 if(!near)return
 let [n,x,y,id]=near
+if(id in eastArt){tideUse(n,id);return}
 if(!inside&&rooms[id]){enterRoom(near);return}
 if(id==='market'){openUI('shop');return}
 switch(id){
@@ -382,6 +393,7 @@ if(askNew){if(k==='Enter')start(false);else if(k==='Escape')askNew=false;return}
 if(k==='KeyN')askNew=true
 if(k==='Enter'||k==='Click')start(true);return}
 if(mode==='talk'){
+if(dialog.tide){if(k==='Digit1'||k==='Digit2')tideFinish(+k.at(-1));else if(k==='Escape')mode='play';return}
 if(dialog.seller!=null){
 if(k==='Digit1'||k==='Enter'||k==='KeyF')openUI('shop')
 else if(k==='Escape'||k==='Digit2')mode='play'
@@ -419,6 +431,10 @@ if(mode==='play'&&!room&&e.button===0&&quickIndex(x,y)>=0){let j=quickIndex(x,y)
 if(mode==='play'&&!room&&e.button===0&&commandBar())return
 if(mode==='play'&&!room&&y>=414)return
 if(mode==='play'&&(e.button===2||movingAttack)){if(dead)return;pressR=e.button===2&&!movingAttack;repeatAt=t+.15;giveOrder(...toWorld(x,y),movingAttack);return}
+if(mode==='log'&&!e.button){
+if(hitBox(355,38,235,37)){eastPage=!eastPage;return}
+if(eastPage&&hitBox(53,472,278,34)){if(q.tide.step<9){q.tide.track=!q.tide.track;save()}return}}
+if(mode==='talk'&&dialog.tide){if(y>418&&y<488)input(y<456?'Digit1':'Digit2');return}
 if(mode==='talk'&&dialog.seller!=null){if(y>419&&y<492)input(y<456?'Digit1':'Digit2');return}
 if(mode==='bag'||mode==='shop'){
 if(x>790&&y<85){closeUI();return}
@@ -464,7 +480,7 @@ near=null;let best=104
 for(let a of [...places,...extraDoors]){let r=Math.hypot(p.x-a[1],p.y-a[2]);if(r<best&&visible(a[3])){near=a;best=r}}
 for(let e of foes){
 let dx=p.x-e.x,dy=p.y-e.y,r=Math.hypot(dx,dy)
-e.flash-=d;e.hit-=d;e.wait-=d;e.walk=false
+if(e.warden)surge(e,d,r);e.flash-=d;e.hit-=d;e.wait-=d;e.walk=false
 function advance(X,Y){
 let dist=Math.hypot(X,Y);if(dist<1)return
 if(!clearLine(e.x,e.y,e.x+X,e.y+Y)){
@@ -475,7 +491,7 @@ e.x+=X/dist*step;e.y+=Y/dist*step;e.walk=true;e.phase=(e.phase+step/12)%8}
 if(safe(p.x,p.y)){e.w=e.hit=0;advance(e.base-e.x,e.home-e.y);continue}
 if(e.w>0){e.w-=d;if(e.w<=0){e.hit=.18;e.wait=1;sound(88);if(clearLine(e.x,e.y,p.x,p.y)&&forward(e,p,105,53)&&p.inv<=0&&q.ward<=0){p.hurt=.19;p.inv=1;if(--p.h<=0)down()}}}
 else if(e.hit<=0){
-if(r<220&&Math.abs(p.x-e.base)<270){heading(e,dx,dy);if(r>67||!clearLine(e.x,e.y,p.x,p.y))advance(dx,dy);else if(e.wait<=0)e.w=.65}
+if(r<(e.warden?470:220)&&Math.abs(p.x-e.base)<(e.warden?520:270)){heading(e,dx,dy);if(r>67||!clearLine(e.x,e.y,p.x,p.y))advance(dx,dy);else if(e.wait<=0)e.w=.65}
 else advance(e.base-e.x,e.home-e.y)}
 if(safe(e.x,e.y)){e.x=e.base;e.y=e.home;e.w=e.hit=0}}
 if((sw+=d)>2){sw=0;populate();save()}}
@@ -526,7 +542,7 @@ box(x-w/2,Y-19,w,26,'#08101de0');label(name,x,Y,16,near===a?gold:'#e1e9e9')}
 let grove=null;function ensureForest(){if(grove)return;seed=76;for(let i=0;i<35000;i++)rand();if(!grove){grove=[];for(let i=0;i<440;i++){let x=rand()*6000,y=rand()*1800;if(safe(x,y)||places.some(a=>Math.hypot(x-a[1],y-a[2])<139))continue
 if(roadDistance(x,y)<96||yards.some(([a,b])=>Math.abs(x-a)<210&&Math.abs(y-b)<210)||y<100||y>1710||Math.abs(x-580)<130&&y>1480)continue
 if(x>1150&&i%3)continue;let j=x<1150&&i%4?12:14,h=149+Math.floor(x%54)
-grove.push([x,y,j,h,i])}}}
+grove.push([x,y,j,h,i])}}eastForest()}
 let vignette
 function world(){
 g.save()
@@ -540,9 +556,10 @@ for(let x=1150;x<2300;x+=40)if(Math.abs(x-1950)>80)box(x,1020,38,20,'#606071')
 for(let x of [1150,2300])for(let y of [216,415,795,1000]){if(x<cam-165||x>cam+960/zoom+165||y<cy-40||y>cy+540/zoom+230)continue;art(15,x,y,185,x===1150?1:-1);glow(x+(x===1150?62:-62),y-121,93)}
 let scene=places.filter(a=>visible(a[3])).concat(blocks.slice(1,6).map(([x,y])=>['',x,y,'house']))
 for(let x of [1260,1430,1840,2080,2240])for(let y of [320,806])scene.push(['',x,y,'lamp'])
+if(cam+960/zoom>5900)for(let [x,y] of crags)scene.push(['',x,y,'crag'])
 if(q.lantern)glow(p.x,p.y-36,135)
 for(let a of [...foes,p])if(a.x>cam-150&&a.x<cam+960/zoom+150&&a.y>cy-15&&a.y<cy+540/zoom+240)scene.push(['',a.x,a.y,'actor',a])
-wake();for(let a of scene.sort((a,b)=>a[2]-b[2]))if(a[4])actor(a[4],a[4]!==p);else sceneryArt(a)
+surgeArt();wake();for(let a of scene.sort((a,b)=>a[2]-b[2]))if(a[4])actor(a[4],a[4]!==p);else sceneryArt(a)
 for(let [n,x,y,id] of [...places,...extraDoors])if((rooms[id]||id==='market')&&Math.hypot(p.x-x,p.y-y)<650){
 let X=x,Y=y+23;if(id==='market'){icon(4,X,Y-64,45)}
 if(Math.hypot(p.x-X,p.y-Y)>78){gem(X,Y,13,ink);gem(X,Y,8,id==='market'?'#ffcd53':'#f2dfb6')}
@@ -560,13 +577,14 @@ const homes=[[700,640],[2820,330],[3900,920],[5070,530],[2750,1490],[938,467],[2
 function populate(first=false){
 for(let i=0;i<homes.length;i++){
 let [x,y]=homes[i],id='foe'+i
+if(i===21&&q.tide?.step!==7)continue
 if(foes.some(e=>e.id===id))continue
 if(q[id]===true)delete q[id]
 if(q[id]>Date.now())continue
-if(first&&Math.hypot(p.x-x,p.y-y)<155){q[id]=Date.now()+1500;continue}
-if((!first||q[id])&&Math.abs(x-p.x)<730&&Math.abs(y-p.y)<580)continue
+if(i!==21&&first&&Math.hypot(p.x-x,p.y-y)<155){q[id]=Date.now()+1500;continue}
+if(i!==21&&(!first||q[id])&&Math.abs(x-p.x)<730&&Math.abs(y-p.y)<580)continue
 delete q[id];let [X,Y]=!built||walkable(x,y)?[x,y]:point(snap(x,y))
-foes.push({x:X,y:Y,id,base:X,home:Y,vertical:0,phase:0,boss:i===14,h:i===14?8:3,f:1,w:0,hit:0,flash:0,wait:0})
+foes.push({x:X,y:Y,id,base:X,home:Y,vertical:0,phase:0,warden:i===21,boss:i===14||i===21,h:i===21?12:i===14?8:3,f:1,w:0,hit:0,flash:0,wait:0})
 }}
 const yards=[[3470,765],[5010,935]]
 function roadDistance(x,y){
@@ -600,7 +618,7 @@ box(47,285,866,222,'#08101bfa');rim(47,285,866,222)
 if(person){
 g.save()
 box(55,247,246,252,'#131e27')
-if(i>=6)g.drawImage(sellers,(i-6)*627,0,627,627,55,247,246,252);else g.drawImage(portraits,(i%3)*512,Math.floor(i/3)*512,512,500,55,247,246,252)
+if(i>=8)g.drawImage(tides,i===8?81:521,2,264,265,55,247,246,252);else if(i>=6)g.drawImage(sellers,(i-6)*627,0,627,627,55,247,246,252);else g.drawImage(portraits,(i%3)*512,Math.floor(i/3)*512,512,500,55,247,246,252)
 rim(55,247,246,252);g.restore()
 }
 let parts=dialog.name.split(' · ')
@@ -668,19 +686,19 @@ weatherLayer(previousSky,1-mix);weatherLayer(sky,mix)}
 let terrain=null,hot=-1
 function chart(){
 if(terrain)return terrain
-terrain=document.createElement('canvas');terrain.width=2400;terrain.height=720
+terrain=document.createElement('canvas');terrain.width=3360;terrain.height=720
 let original=g,keep=seed;g=terrain.getContext('2d');seed=145
 g.scale(.4,.4)
-let grad=g.createLinearGradient(0,0,6000,1700)
+let grad=g.createLinearGradient(0,0,8400,1700)
 ;['#132e2c','#354535','#5a523a','#364338','#5d523a'].forEach((col,i)=>grad.addColorStop(i/4,col))
-box(0,0,6000,1800,grad)
-for(let i=0;i<450;i++)light(rand()*6000,rand()*1800,90+rand()*400,i%2?'#a8975c38':'#00171c72')
-for(let i=0;i<20000;i++){let x=rand()*6000,y=rand()*1800;line(x,y,x+12,y-5,i%2?'#d4c6951c':'#07172036',3)}
-for(let j=0;j<5;j++){
+box(0,0,8400,1800,grad)
+for(let i=0;i<450;i++)light(rand()*8400,rand()*1800,90+rand()*400,i%2?'#a8975c38':'#00171c72')
+for(let i=0;i<20000;i++){let x=rand()*8400,y=rand()*1800;line(x,y,x+12,y-5,i%2?'#d4c6951c':'#07172036',3)}
+for(let j=0;j<7;j++){
 let x=j*1200
 g.drawImage(lake,0,10,2172,270,x,0,1200,68)
 g.drawImage(lake,0,454,2172,270,x,1732,1200,68)}
-for(let [gx,gy,j,h] of grove)art(j,gx,gy,h*.74);box(1150,60,1150,980,'#675945')
+for(let [gx,gy] of crags)coastSprite(6,gx,gy,110);for(let [gx,gy,j,h] of grove)art(j,gx,gy,h*.74);box(1150,60,1150,980,'#675945')
 for(let j=0;j<100;j++){let x=1165+j%10*111,y=76+Math.floor(j/10)*95;box(x,y,103,87,j%3?'#594c40':'#766449')}
 for(let r of roads){path(r,'#211d19',48);path(r,'#a3895c',35);path(r,'#ead2a0',14)}
 for(let i=0;i<3;i++){let a=[[1150,60],[2300,60],[1150,1040]][i]
@@ -696,16 +714,16 @@ else if(x>=2450)art(9,x,y,208)
 else {let j=x===1330||x===2170?0:x===1530||x===1250?1:2
 g.drawImage(houses,[0,437,864][j],0,[437,425,448][j],1180,x-82,y-203,165,208)}}
 for(let [,x,y,id] of places){
-if(id==='pool'){g.save();g.beginPath();g.ellipse(x,y,155,90,0,0,pi*2);g.clip();g.drawImage(lake,0,0,450,154,x-160,y-96,320,192);g.restore()}
+if(id in eastArt)coastSprite(eastArt[id],x,y,115);if(id==='pool'){g.save();g.beginPath();g.ellipse(x,y,155,90,0,0,pi*2);g.clip();g.drawImage(lake,0,0,450,154,x-160,y-96,320,192);g.restore()}
 if(id==='pier'){for(let i=0;i<25;i++)box(x-45,y+i*12,90,10,'#b68a54')}
 if(id==='crypt'||id==='altar')art(11,x,y,171)
 if(id==='fire'||id==='camp')art(7,x,y,101)}
 g=original;seed=keep;return terrain}
 function marker(x,y){
-return places.findIndex((a,i)=>Math.hypot(x-42-a[1]*.146,y-76-a[2]*.128)<11||x>=43+Math.floor(i/6)*219&&x<255+Math.floor(i/6)*219&&Math.abs(y-(335+i%6*28))<13)}
+return places.findIndex((a,i)=>Math.hypot(x-42-a[1]*876/8400,y-76-a[2]*.128)<11||x>=43+Math.floor(i/8)*219&&x<255+Math.floor(i/8)*219&&Math.abs(y-(329+i%8*26))<13)}
 
-function district(){return safe(p.x,p.y)?'Вельград':p.x>3500?'Янтарный берег':p.y>1040?'Южные пустоши':p.x<1150?'Сумрачный лес':'Земли эха'}
-function target(){return q.ep?'':q.end||!q.begin?'marta':!q.west?'altar':!q.east?'crypt':!q.anna?'anna':'bell'}
+function district(){return p.x>=7600?'Чёрные скалы':p.x>=6000?'Солёный предел':safe(p.x,p.y)?'Вельград':p.x>3500?'Янтарный берег':p.y>1040?'Южные пустоши':p.x<1150?'Сумрачный лес':'Земли эха'}
+function target(){if(q.tide.track&&eastTarget())return eastTarget();return q.ep?'':q.end||!q.begin?'marta':!q.west?'altar':!q.east?'crypt':!q.anna?'anna':'bell'}
 function rim(x,y,w,h){
 g.save();g.strokeStyle='#9f8052';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1)
 for(let X of [x,x+w])for(let Y of [y,y+h])poly(gold,X-3,Y,X,Y-3,X+3,Y,X,Y+3)
@@ -732,7 +750,7 @@ background();label('Карта долины',45,54,30,'#ffedcb','left')
 label('◆ Цель',368,51,16,gold);label('● Герой',464,51,16,'#75fadd');label('● Враг',556,51,16,'#ff7866');label(''+keyName('KeyJ')+'   Задания       '+keyName('KeyM')+'   Закрыть',908,52,16,gold,'right')
 g.drawImage(chart(),42,76,876,230.4)
 box(42,72,876,5,'#102b3c');box(42,306,876,8,'#102b3c')
-const mx=x=>42+x*.146,my=y=>76+y*.128
+const mx=x=>42+x*876/8400,my=y=>76+y*.128
 g.save();g.strokeStyle='#e3c48944';g.lineWidth=.5
 for(let j=1;j<12;j++)line(42+j*73,78,42+j*73,306,'#e3c48927',.6)
 for(let j=1;j<4;j++)line(42,76+j*57,918,76+j*57,'#e3c48927',.6)
@@ -744,15 +762,17 @@ let X=mx(x),Y=my(y),key=id===target(),color=i===hot?'#8efce6':key?gold:visible(i
 used.push([X,Y]);if(i===hot){light(X,Y,41,'#77ffebbb');gem(X,Y,15,'#74ecd7')}
 if(key)gem(X,Y,16,gold)
 dot(X,Y,10,color);dot(X,Y,9,key?'#764529':ink);label(i+1,X,Y+4,13,color)
-let u=52+Math.floor(i/6)*219,v=340+i%6*28
+let u=52+Math.floor(i/8)*219,v=334+i%8*26
 if(i===hot){box(u-4,v-19,207,25,'#1c413f');line(u-4,v-19,u-4,v+6,'#89ead5',2)};if(key)gem(u-7,v-5,4,gold)
-label(i+1,u+19,v,15,key?gold:'#b79968','right');label(n.split(' ·')[0],u+31,v,16,color,'left')}
+label(i+1,u+19,v,15,key?gold:'#b79968','right');label(n.split(' ·')[0],u+31,v,15,color,'left')}
 for(let a of [p,...foes]){
 let X=mx(a.x),Y=my(a.y),r=a===p?5:3
 for(let j=0;j<65;j++){let d=j?17+Math.floor((j-1)/16)*6:0,A=X+d*C(j*pi/8),B=Y+d*S(j*pi/8)
 if(A>47&&A<913&&B>80&&B<307&&used.every(([x,y])=>Math.hypot(x-A,y-B)>r+11)){dot(A,B,r+1,ink);dot(A,B,r,a===p?'#75fadd':'#ff6553');used.push([A,B]);break}}}}
 function logbook(){
 background();label('Журнал заданий',50,66,33,'#ffedcb','left');label(''+keyName('KeyM')+'   Карта       '+keyName('KeyJ')+'   Закрыть',910,63,16,gold,'right')
+btn(355,38,235,37,eastPage?'← Долина пепла':'Солёный предел  →')
+if(eastPage){tideJournal();return}
 box(48,93,864,142,'#18252bf0');rim(48,93,864,142)
 art(9,124,224,121)
 label('ГЛАВНАЯ ИСТОРИЯ',211,124,14,gold,'left')
@@ -765,7 +785,7 @@ box(49,y,862,71,'#111e29dc');line(48,y,911,y,'#67583f');art(i,100,y+65,60)
 label(name,156,y+43,21,gold,'left');label(task,392,y+43,17,'#e4e6df','left');label(done?'✓ Завершено':'◆',880,y+43,16,done?'#92dbb1':gold,'right')})}
 
 function frame(){if(resizePending){fitGame();resizePending=false}
-if(!airborne.naturalWidth||!visages.naturalWidth||!flight.naturalWidth||!sigils.naturalWidth||!diagonal.naturalWidth||!ascended.naturalWidth||!itemsImage.naturalWidth||!roomsImage.naturalWidth||!melee.naturalWidth||!demon.naturalWidth||!sellers.naturalWidth||!cast.naturalWidth||!lake.naturalWidth||!atlas.naturalWidth||!stone.naturalWidth||!nature.naturalWidth)return;if(!portraits.naturalWidth||!panorama.naturalWidth||!houses.naturalWidth)return
+if(!tides.naturalWidth||!airborne.naturalWidth||!visages.naturalWidth||!flight.naturalWidth||!sigils.naturalWidth||!diagonal.naturalWidth||!ascended.naturalWidth||!itemsImage.naturalWidth||!roomsImage.naturalWidth||!melee.naturalWidth||!demon.naturalWidth||!sellers.naturalWidth||!cast.naturalWidth||!lake.naturalWidth||!atlas.naturalWidth||!stone.naturalWidth||!nature.naturalWidth)return;if(!portraits.naturalWidth||!panorama.naturalWidth||!houses.naturalWidth)return
 if(mode==='settings'){configUI();return}
 if(mode==='help'){
 world();box(0,0,960,540,'#02071281');panel(166,57,628,414)
@@ -806,12 +826,12 @@ const slots=Array.from({length:19},(_,i)=>i<16?[100+i%4*83,159+Math.floor(i/4)*8
 function icon(id,x,y,h=48){
 let w=itemsImage.naturalWidth/3
 drawHD(scaled(itemsImage,w*(id%3),w*Math.floor(id/3),w,w,h,h),x-h/2,y-h/2)}
-function maxHealth(){return (q.charm?8:6)+(q.bag[16]===1?2:0)}
+function maxHealth(){return (q.tide?.ending===1?2:0)+(q.charm?8:6)+(q.bag[16]===1?2:0)}
 function rewards(){
 for(let [id,value] of [['charm',25],['boots',25],['lantern',30],['ep',60]]){
 if(q[id]&&!q.paid[id]){q.paid[id]=true;earn(value,'Задание выполнено')}}}
 function earn(sum,why){q.money+=sum;gain(why==='В сундуке'?5:sum===12?30:60);toast(why+'   +'+sum+' зол.');sound(620,.23)}
-function initRpg(){motes=[];q.explored??=Array(4320).fill(0);fogAt=-1;
+function initRpg(){motes=[];tideSave();fogAt=-1;
 ensureForest();buildGrid();stopAll();dead=0
 if(!walkable(p.x,p.y))[p.x,p.y]=point(snap(p.x,p.y))
 p.reload=0;q.lvl??=1;q.mana??=manaCap();q.xp??=0;q.points??=0;q.ranks??=[1,1,1,1];p.angle=p.view=pi;zoom=zoomGoal=.83;tracking=q.follow??false;cameraSpeed=q.speed||620;centerCamera(true)
@@ -821,7 +841,7 @@ q.money??=0;q.bag??=[0,...Array(18).fill(null)];q.qty??=q.bag.map(a=>a==null?0:1
 q.meta??=0;q.cdR??=0;shots=[];pulse=null;q.cdB??=0;q.cdN??=0;q.ward??=0;rewards()}
 function hitMob(e,n){
 e.h=Math.max(0,e.h-n);e.flash=.15
-if(!e.h){if(Math.random()<.38&&q.drops.length<24)q.drops.push([e.x,e.y]);q[e.id]=Date.now()+90000;earn(e.boss?36:12,e.boss?'Страж пепла повержен':'Рыцарь повержен')}}
+if(!e.h){if(e.warden){q.tide.step=8;earn(36,'Хранитель пал');save();return}if(Math.random()<.38&&q.drops.length<24)q.drops.push([e.x,e.y]);q[e.id]=Date.now()+90000;earn(e.boss?36:12,e.boss?'Страж пепла повержен':'Рыцарь повержен')}}
 function ability(key){
 let rate=q.bag[18]===3?.75:1
 if(key==='KeyB'&&q.cdB<=0){
@@ -943,7 +963,7 @@ c.onpointerup=e=>{if(quickPick>=0){let a=quickPick;quickPick=-1;if(mode==='play'
 c.onpointercancel=()=>{drag=quickPick=-1;mid=null;pressR=false}
 c.ondblclick=e=>{if(mode==='bag')useSlot(slotAt(...pointer(e)))}
 
-const GRID=20,COLS=300,ROWS=90,SIZE=COLS*ROWS,field=new Uint8Array(SIZE)
+const GRID=20,COLS=420,ROWS=90,SIZE=COLS*ROWS,field=new Uint8Array(SIZE)
 const tile=(x,y)=>clamp(Math.floor(y/GRID),0,ROWS-1)*COLS+clamp(Math.floor(x/GRID),0,COLS-1)
 const point=i=>[i%COLS*GRID+10,Math.floor(i/COLS)*GRID+10]
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
@@ -951,8 +971,8 @@ let built=false,order=null,pressR=false,movingAttack=false,ping=null,repeatAt=0,
 function buildGrid(){
 if(built)return
 built=true
-function solid(x,y,w,h){for(let j=Math.max(0,Math.floor(y/20));j<=Math.min(89,Math.floor((y+h)/20));j++)for(let i=Math.max(0,Math.floor(x/20));i<=Math.min(299,Math.floor((x+w)/20));i++)field[j*300+i]=1}
-solid(0,0,6000,59);solid(0,1759,6000,50);solid(0,0,29,1800);solid(5960,0,40,1800)
+function solid(x,y,w,h){for(let j=Math.max(0,Math.floor(y/20));j<=Math.min(89,Math.floor((y+h)/20));j++)for(let i=Math.max(0,Math.floor(x/20));i<=Math.min(COLS-1,Math.floor((x+w)/20));i++)field[j*COLS+i]=1}
+solid(0,0,8400,59);solid(0,1759,8400,50);solid(0,0,29,1800);solid(8360,0,40,1800)
 for(let [x,y] of blocks)solid(x-99,y-99,198,115)
 for(let x of [1150,2300]){let y=x===1150?520:480;solid(x-32,0,64,y-86);solid(x-32,y+86,64,1040-y-86)}
 solid(1150,1005,717,44);solid(2032,1005,270,44)
@@ -961,12 +981,14 @@ for(let i of [-150,150])solid(x+i-12,y-102,24,229)
 solid(x-150,y-109,300,26)
 for(let i of [-150,43])solid(x+i,y+99,107,25)
 for(let i of [-96,0,96])for(let j of [-3,88])solid(x+i-19,y+j-22,38,34)}
+for(let [x,y] of crags)solid(x-53,y-54,106,65)
+for(let [,x,y,id] of coastSites)if(eastArt[id]>1){let w=bowls.includes(id)?23:65;solid(x-w,y-55,w*2,66)}
 for(let [x,y] of grove)solid(x-22,y-24,44,37)
 for(let x of [1260,1430,1840,2080,2240])for(let y of [320,806])solid(x-9,y-12,18,22)
 for(let i=-6;i<=6;i++){let h=Math.sqrt(1-i*i/36)*56;solid(4780+i*20,1400-h,19,2*h)}
 for(let [x,y] of [[230,170],[3090,810]])for(let s of [-1,1])solid(x+s*64-17,y-30,34,48)
 }
-function walkable(x,y){return x>=0&&y>=0&&x<6000&&y<1800&&!field[tile(x,y)]}
+function walkable(x,y){return x>=0&&y>=0&&x<8400&&y<1800&&!field[tile(x,y)]}
 function snap(x,y){
 let n=tile(x,y);if(!field[n])return n
 let [a,b]=point(n)
@@ -1002,8 +1024,8 @@ let seq=[dest];for(let z=b;z!==a;z=parent[z])seq.push(point(z))
 seq.reverse();let out=[],cur=[x,y]
 for(let j=0;j<seq.length;){let k=j;while(k+1<seq.length&&clearLine(...cur,...seq[k+1]))k++;cur=seq[k];out.push(cur);j=k+1}return out}
 for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
-let z=i+u+300*v
-if(field[z]||field[i+u]||field[i+300*v])continue
+let z=i+u+COLS*v
+if(field[z]||field[i+u]||field[i+COLS*v])continue
 let D=d+(u&&v?14:10);if(seen[z]===generation&&D>=cost[z])continue
 parent[z]=i;cost[z]=D;seen[z]=generation;push(z,D)}
 }return []}
@@ -1039,8 +1061,8 @@ function centerCamera(snap=false){
 panX=p.x-480/zoom;panY=p.y-(q.meta>0?Math.min(330,45+254*zoom):230)/zoom
 if(snap){cam=panX;cy=panY;bounds()}}
 function bounds(){
-panX=clamp(panX,0,6000-960/zoom);panY=clamp(panY,-165,Math.max(1920-540/zoom,1740-390/zoom))
-cam=clamp(cam,0,6000-960/zoom);cy=clamp(cy,-165,Math.max(1920-540/zoom,1740-390/zoom))}
+panX=clamp(panX,0,8400-960/zoom);panY=clamp(panY,-165,Math.max(1920-540/zoom,1740-390/zoom))
+cam=clamp(cam,0,8400-960/zoom);cy=clamp(cy,-165,Math.max(1920-540/zoom,1740-390/zoom))}
 function camera(d){
 let [x,y]=mouse
 let newZ=zoom+(zoomGoal-zoom)*Math.min(1,d*14)
@@ -1098,21 +1120,21 @@ dead=0;p.x=1660;p.y=520;q.meta=0;p.h=maxHealth();p.inv=2;centerCamera(true);toas
 const mini=[10,432,202,92]
 let fogCanvas=null,miniStatic=null,fogAt=-1
 function survey(){
-let x=Math.floor(p.x/50),y=Math.floor(p.y/50),index=y*120+x
+let x=Math.floor(p.x/50),y=Math.floor(p.y/50),index=y*168+x
 if(fogAt===index)return
 fogAt=index
-if(!fogCanvas){fogCanvas=document.createElement('canvas');fogCanvas.width=120;fogCanvas.height=36}
+if(!fogCanvas){fogCanvas=document.createElement('canvas');fogCanvas.width=168;fogCanvas.height=36}
 let ctx=fogCanvas.getContext('2d')
-ctx.fillStyle='#020811';ctx.fillRect(0,0,120,36)
-for(let j=0;j<36;j++)for(let i=0;i<120;i++){
-let k=j*120+i,r=(x-i)**2+(y-j)**2
+ctx.fillStyle='#020811';ctx.fillRect(0,0,168,36)
+for(let j=0;j<36;j++)for(let i=0;i<168;i++){
+let k=j*168+i,r=(x-i)**2+(y-j)**2
 if(r<111)q.explored[k]=1
 if(q.explored[k]){ctx.clearRect(i,j,1,1);if(r>=111){ctx.fillStyle='#06132273';ctx.fillRect(i,j,1,1)}}}}
-function mappoint(x,y){return [clamp((x-mini[0])/mini[2],0,1)*6000,clamp((y-mini[1])/mini[3],0,1)*1800]}
+function mappoint(x,y){return [clamp((x-mini[0])/mini[2],0,1)*8400,clamp((y-mini[1])/mini[3],0,1)*1800]}
 function onMini(x,y){return x>=10&&x<=212&&y>=432&&y<=524}
 function minimap(){
 survey()
-let [l,u,w,h]=mini,X=x=>l+x*w/6000,Y=y=>u+y*h/1800
+let [l,u,w,h]=mini,X=x=>l+x*w/8400,Y=y=>u+y*h/1800
 if(!miniStatic){
 miniStatic=document.createElement('canvas');miniStatic.width=w*2;miniStatic.height=h*2
 let tmp=g;g=miniStatic.getContext('2d');g.scale(2,2);g.imageSmoothingQuality='high';g.drawImage(chart(),0,0,w,h)
@@ -1124,13 +1146,14 @@ g.drawImage(miniStatic,l,u,w,h);g.globalAlpha=.78;g.drawImage(fogCanvas,l,u,w,h)
 for(let [n,x,y,id] of [...places,...extraDoors]){
 if(!visible(id))continue
 if(id===target()){gem(X(x),Y(y),5,ink);gem(X(x),Y(y),4,'#ffb832');continue}
-if(!q.explored[Math.floor(y/50)*120+Math.floor(x/50)])continue
+if(!q.explored[Math.floor(y/50)*168+Math.floor(x/50)])continue
+if(id in eastArt&&!(id in faces))gem(X(x),Y(y),2.3,'#7ae7d2')
 if((id==='leo'&&q.boots)||(id==='marta'&&q.begin)||(id==='anna'&&q.anna))dot(X(x),Y(y),2.3,'#52baff');else if(['forge','inn','market'].includes(id)||id in faces)dot(X(x),Y(y),2,'#fff37c')
 else if(rooms[id])box(X(x)-1,Y(y)-1,2.4,2.4,'#e6d3bc')
 else if(id==='camp'||id==='fire')dot(X(x),Y(y),1.9,'#ff9348')}
 for(let e of foes)if(Math.hypot(e.x-p.x,e.y-p.y)<515)dot(X(e.x),Y(e.y),e.boss?3.5:2.5,e.boss?'#cf70ff':'#ff4340')
 
-g.strokeStyle='#ffffffda';g.lineWidth=1;g.strokeRect(X(cam),Y(cy),w*960/zoom/6000,h*414/zoom/1800)
+g.strokeStyle='#ffffffda';g.lineWidth=1;g.strokeRect(X(cam),Y(cy),w*960/zoom/8400,h*414/zoom/1800)
 dot(X(p.x),Y(p.y),4,ink);dot(X(p.x),Y(p.y),3,'#58ff8b')
 if(order)dot(X(order.X),Y(order.Y),1.5,'white')
 g.restore();rim(l,u,w,h)}
@@ -1142,7 +1165,7 @@ const spells=['Волна огня','Ледяной барьер','Рывок','
 let hint=null
 function rune(i,x,y,w){let z=sigils.naturalWidth/3;drawHD(scaled(sigils,z*(i%3),z*Math.floor(i/3),z,z,w,w),x,y)}
 function xpGoal(){return 60+20*q.lvl}
-function manaCap(){return 100+10*(q.lvl-1)}
+function manaCap(){return (q.tide?.ending===2?130:100)+10*(q.lvl-1)}
 function stride(){return (q.boots?315:244)+3*(q.lvl-1)}
 function gain(n){
 q.xp+=n
@@ -1196,9 +1219,9 @@ return true}
 return false}
 function hud(){
 hint=null
-box(10,9,306,30,'#06101cec')
-label(district()+'   ·   '+String(Math.floor(clockHour)).padStart(2,'0')+':'+String(Math.floor(clockHour%1*60)).padStart(2,'0')+'   ·   '+weathers[sky],22,30,16,gold,'left')
-label('День '+(day+1),304,30,14,'#c9d6d3','right')
+box(10,9,353,30,'#06101cec')
+g.font='16px Georgia';g.textAlign='left';g.fillStyle=gold;g.fillText(district()+'   ·   '+String(Math.floor(clockHour)).padStart(2,'0')+':'+String(Math.floor(clockHour%1*60)).padStart(2,'0')+'   ·   '+weathers[sky],22,30,264)
+label('День '+(day+1),352,30,14,'#c9d6d3','right')
 if(safe(p.x,p.y)){box(10,40,169,22,'#06101cc9');label('✦  Безопасная зона',94,56,14,'#9bdfbe')}
 btn(375,10,113,27,'F2  Настройки');btn(494,10,63,27,'F1  ?');btn(562,10,62,27,keyName('KeyM')+' Карта');btn(629,10,81,27,keyName('KeyJ')+' Журнал');btn(715,10,125,27,tracking?keyName('KeyC')+' Следовать ✓':keyName('KeyC')+' Свободная');btn(846,10,45,27,'−');btn(896,10,46,27,'+')
 if(hitBox(845,9,100,31))hint=['Камера   ·   '+cameraSpeed,'Скорость прокрутки у края экрана.',''+keyName('Space')+' — к герою, СКМ — перетаскивать']
@@ -1564,9 +1587,121 @@ box(226,512,189,22,'#040813d9')
 dot(236,521,10,ink);label(q.lvl,236,526,13,gold)
 bar(226,530,189,5,q.xp/xpGoal(),'#d89d39')}
 
+const tides=new Image()
+tides.src='./tides-ec4558d67b.png'
+const coastSites=[
+['Веста · смотрительница',6190,1350,'vesta'],
+['Остов «Ласточки»',6450,300,'wreck'],
+['Яр · лодочник',6910,900,'boatman'],
+['Книга утонувших',7370,1460,'drowned'],
+['Чаша прилива',6880,1540,'tideBowl'],
+['Чаша ветра',7140,330,'windBowl'],
+['Чаша пепла',8050,1440,'ashBowl'],
+['Немой звон',8050,550,'hush']]
+const bowls=['tideBowl','windBowl','ashBowl'],eastArt={vesta:0,boatman:1,wreck:3,drowned:5,hush:4,tideBowl:2,windBowl:2,ashBowl:2}
+const crags=[[6100,345],[6310,830],[6680,650],[6900,205],[7200,1170],[7470,650],[7720,280],[7760,1050],[8190,970],[6560,1660],[7910,1680],[6130,980]]
+places.push(...coastSites)
+roads.push([[5650,1570],[6190,1350],[6550,1080],[6910,900],[7140,330],[7560,420],[8050,550]],[[5600,430],[6450,300],[6520,820],[6550,1080],[6880,1540],[7370,1460],[8050,1440],[8050,550]],[[6450,300],[7140,330]],[[6910,900],[7430,900],[8050,550]],[[6910,900],[7370,1460]])
+homes.push([6360,610],[6710,1130],[6890,465],[7550,1290],[7690,790],[7920,1180],[8050,702])
+Object.assign(faces,{vesta:8,boatman:9})
+function coastSprite(j,x,y,h){
+let [a,b,w,d]=[[64,0,292,426],[506,0,280,423],[964,0,294,432],[1340,0,416,420],[4,431,434,456],[450,460,431,406],[888,448,435,416],[1333,434,437,453]][j]
+let W=Math.round(w*h/d)
+drawHD(scaled(tides,a,b,w,d,W,h),Math.round(x-W/2),Math.round(y-h))}
+function coastDraw(x,y,id){
+let j=eastArt[id],h=[111,115,91,161,260,131][j]
+shadow(x,y,h*.59);g.save()
+if(p.y<y&&Math.abs(p.x-x)<h*.51&&p.y>y-h)g.globalAlpha=.35
+coastSprite(j,x,y,h);g.restore()
+if(j===0)glow(x+23,y-60,72)
+if(j===5||j===4&&q.tide.step>=6)light(x,y-h*.51,92,'#35e3cf5a')
+if(j===2&&q.tide.fires>bowls.indexOf(id)){flame(x,y-h+10,100);light(x,y-h,74,'#ff93468c')}
+if(id===eastTarget()||id==='vesta'&&!q.tide.step){let Y=y-h-20+S(t*3)*4;gem(x,Y,11,ink);gem(x,Y,8,gold);gem(x,Y,4,'#604421')}}
+function eastForest(){
+let keep=seed;seed=522
+for(let i=0;i<195;i++){
+let x=6030+rand()*2310,y=125+rand()*1540
+if(roadDistance(x,y)<105||coastSites.some(([,a,b])=>Math.hypot(x-a,y-b)<165)||crags.some(([a,b])=>Math.hypot(x-a,y-b)<130)||grove.some(([a,b])=>Math.hypot(x-a,y-b)<91))continue
+grove.push([x,y,i%3?14:12,120+Math.floor(rand()*80),i])}
+seed=keep}
+function tideSave(){
+if(q.explored?.length===4320){let prior=q.explored;q.explored=Array(6048).fill(0)
+for(let j=0;j<36;j++)for(let i=0;i<120;i++)q.explored[j*168+i]=prior[j*120+i]}
+q.explored??=Array(6048).fill(0)
+q.tide??={step:0,fires:0,ending:0}
+eastPage=!!q.tide.track}
+const tideNames=['Последний рейс','Имя под солью','Огни пролива','Немой звон']
+let eastPage=false
+function eastTarget(){let {step,fires}=q.tide
+return ['vesta','wreck','vesta','boatman','drowned','boatman',bowls[fires],'hush','hush',''][step]}
+function tideGoal(){let {step,fires,ending}=q.tide
+return ['Найди Весту восточнее маяка','Обыщи остов «Ласточки» на севере','Верни судовой журнал Весте','Покажи Яру список команды','Прочти Книгу утонувших на юге','Назови Яру забытое имя','Зажги чаши по порядку  '+fires+' / 3','Победи Хранителя у Немого звона','Реши судьбу колокола у арки',ending===1?'Команда обрела покой':'Яр снова ведёт суда домой'][step]}
+function tideJournal(){
+let a=q.tide,n=a.step,chapter=[0,0,0,1,1,1,2,3,3,4][n]
+label('Солёный предел',52,134,28,'#fff0cf','left')
+label(n===9?'Финал   ·   '+tideGoal():'◆   '+tideGoal(),905,132,17,'#92e2da','right')
+let hints=['От западного причала плыви к маяку, затем иди на восток.','Северный берег, между маяком и Чашей ветра.','Веста ждёт на развилке у южного берега.','Лодочник живёт на перекрёстке в центре предела.','Каменную книгу ищи юго-восточнее Яра.','Лодочник ждёт на центральном перекрёстке.','Прилив → ветер → пепел. Следующая чаша отмечена золотом.','На северо-востоке ожил Хранитель. Выходи из красного круга.','Подойди к арке и коснись колокола.',a.ending===1?'Дар покоя даёт +2 к здоровью.':'Дар проводника даёт +30 к мане.']
+label(hints[n],53,171,17,'#e4ded0','left')
+for(let i=0;i<4;i++){let y=193+i*68
+box(51,y,858,60,i===chapter?'#213739':'#111e29ed');coastSprite([3,5,2,4][i],98,y+56,52)
+label(tideNames[i],151,y+38,21,i===chapter?gold:'#dad2c5','left')
+label([35,45,55,80][i]+' зол.   ·   60 опыта',635,y+36,16,gold)
+label(i<chapter?'✓ Завершено':i===chapter?'◆ Сейчас':'Далее',884,y+36,16,i<chapter?'#8fdfb0':gold,'right')}
+if(n<9)btn(53,472,278,34,a.track?'Вернуть метку сюжета':'Отслеживать на карте')
+label(n===9?'Путь завершён':'В финале можно выбрать один из двух даров',905,495,15,'#c8d7dc','right')}
+function tideUse(n,id){
+let a=q.tide,k=a.step
+let speak=msg=>say(n,msg)
+let pay=(next,amount)=>{a.step=next;earn(amount,'Задание выполнено')}
+if(id==='vesta'){
+if(k===0){a.track=true;a.step=1;speak('«Ласточка» разбилась у северных скал. Каждый вечер я вижу её огни. Принеси судовой журнал с остова, пока море не смыло чернила.')}
+else if(k===2){pay(3,35);speak('Семь чашек в каюте, шесть имён в журнале. Седьмую строку выскоблили ножом. Отнеси список Яру на перекрёсток. Он был на борту.')}
+else {p.h=maxHealth();q.mana=manaCap();speak('У огня можно передохнуть. Я наполнила твою флягу. '+tideGoal()+'.')}}
+if(id==='wreck'){if(k===1){a.step=2;speak('Под разбитым компасом лежит мокрый журнал. Между страниц зажат медный ключ. На бородке оттиснуто имя Весты.')}else speak(k?'Прибой вымыл из трюма последние щепки.':'На замке каюты вырезан знак маяка. Спроси Весту на юге.')}
+if(id==='boatman'){
+if(k===3){a.step=4;speak('Я вернулся один. За переправу Хранитель взял моё имя. Теперь даже мать меня не узнаёт. В книге у южной воды остался оттиск печати. Прочти его.')}
+else if(k===5){pay(6,45);speak('Яр… Я вспомнил! Чаши зажигают в порядке гибели корабля. Сначала прилив, затем ветер, последним — пепел. Тогда услышишь колокол.')}
+else speak(k===9?'Веста узнала меня по голосу. Теперь на столе две чашки.':k<3?'Мой дом на юге. Мать всё ещё ждёт корабль.':tideGoal()+'.')}
+if(id==='drowned'){if(k===4){a.step=5;speak('В соляном налёте проступают буквы. «Яр, сын Весты. Отдал имя за право вернуться». Вода смывает строку. Вернись к лодочнику.')}else speak(k<4?'Без медного ключа книга молчит.':'На пустой странице осталась только соль.')}
+if(bowls.includes(id)){
+if(k!==6)speak(k<6?'Холодная бронза. Яр знает, как разжечь чаши.':'Огонь больше не гаснет.')
+else if(bowls.indexOf(id)<a.fires)speak('Эта чаша уже горит.')
+else if(id!==bowls[a.fires])speak('Влажный фитиль не загорается. Сначала '+['прилив','ветер','пепел'][a.fires]+'.')
+else if(++a.fires===3){pay(7,55);populate();speak('Три огня отражаются в море. Под аркой на северо-востоке скрежещут цепи. Хранитель вышел на берег.')}
+else speak(a.fires===1?'Над водой вспыхнул первый огонь. Ищи Чашу ветра на севере.':'Ветер подхватил искру. Последняя чаша на юго-востоке.')}
+if(id==='hush'){
+if(k===8){say(n,'В бронзе слышны голоса команды. Один удар отпустит их. Если сохранить эхо, оно будет вести корабли в тумане.',['Отпустить команду   ·   +2 здоровья','Оставить эхо   ·   +30 маны']);dialog.tide=true}
+else speak(k===9?tideGoal()+'.':k===7?'Хранитель держит язык колокола. Победи его у арки.':'На арке три пустых гнезда. Под ними выбиты волна, перо и уголь.')}
+save()}
+function tideFinish(choice){
+if(q.tide.step!==8)return
+Object.assign(q.tide,{step:9,ending:choice,track:false})
+earn(80,'Немой звон завершён');p.h=maxHealth();q.mana=manaCap();save()
+say('Солёный предел',choice===1?'Семь чаек поднялись над аркой. Веста поставила на подоконник две чашки. Твоё здоровье увеличено на 2.':'Голоса вплелись в прибой. Сквозь туман идёт первая лодка, а на носу стоит Яр. Твой запас маны вырос на 30.')}
+function surge(e,d,r){
+if(e.pool){
+let z=e.pool;z.left-=d
+if(z.left<=0&&!z.struck){
+z.struck=true;sound(74,.28)
+if(Math.hypot(p.x-z.x,p.y-z.y)<100&&p.inv<=0&&q.ward<=0&&!dead){
+p.hurt=.19;p.inv=1;p.h=Math.max(0,p.h-2);if(!p.h)down()}}
+if(z.left<-.36)e.pool=null
+}else if(r<480&&q.elapsed>=(e.nextSurge||0)){
+e.pool={x:p.x,y:p.y,left:1.55};e.nextSurge=q.elapsed+5.4}}
+function surgeArt(){
+for(let e of foes)if(e.warden&&e.pool){
+let {x,y,left}=e.pool
+g.save();let f=clamp(1-left/1.55,0,1)
+if(left>0){dot(x,y,100,'#e6423228');dot(x,y,100*f,'#ff401e35')}
+else{g.globalAlpha=clamp(1+left/.36,0,1);light(x,y,150,'#6cfaffd8')
+for(let j=0;j<20;j++){let u=x+85*C(j*pi/10),v=y+85*S(j*pi/10)
+poly('#a1f9fba1',u-7,v,u+7,v,u,v-43-24*S(j*513))}}
+g.beginPath();g.arc(x,y,100,0,2*pi);g.strokeStyle=left>0?'#ff8b67':'#abfff9';g.lineWidth=2;g.stroke()
+g.restore()}}
+
 function loop(now){let d=Math.min(.05,(now-last)/1000);last=now;t+=d;if(mode==='play')update(d);frame();requestAnimationFrame(loop)}
 let last=performance.now()
 const loader=document.getElementById('loader')
-const resources=[nature,atlas,stone,melee,demon,sellers,cast,lake,panorama,houses,portraits,roomsImage,itemsImage,sigils,diagonal,ascended,visages,flight,airborne]
+const resources=[nature,atlas,stone,melee,demon,sellers,cast,lake,panorama,houses,portraits,roomsImage,itemsImage,sigils,diagonal,ascended,visages,flight,airborne,tides]
 let loaded=0
 Promise.all(resources.map(im=>im.decode().then(()=>{loader.textContent='Загрузка долины · '+(++loaded)+' / '+resources.length}))).then(()=>{loader.remove();last=performance.now();requestAnimationFrame(loop)}).catch(()=>{loader.textContent='Ошибка загрузки. Обновите страницу.'})
