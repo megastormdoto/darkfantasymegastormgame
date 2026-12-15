@@ -235,11 +235,10 @@ if(a.w>0){g.strokeStyle='#ff814b';g.lineWidth=2;g.beginPath();g.ellipse(0,0,85,4
 coastSprite(7,a.hit>0?16:0,y,131);light(0,y-103,54,'#2bf7dc67')
 }else if(enemy)monster(a);else terror(a)
 if(enemy){
-let cap=a.warden?1200:a.boss?800:a.cap,w=90,Y=a.warden?-153:-133
+let cap=a.cap,w=a.boss?108:90,Y=a.warden?-153:-133
 g.scale(f,1)
-if(!a.boss){
-box(-45,Y-18,90,18,'#090d14e8')
-label('Ур. '+a.level+'   ·   '+a.coins+' з.',0,Y-5,13,gold)}
+box(-w/2,Y-18,w,18,a.boss?'#230d34f5':'#090d14e8')
+label('Ур. '+a.level+'   ·   '+a.coins+' з.',0,Y-5,13,a.boss?'#efc1ff':gold)
 bar(-w/2,Y,w,16,a.h/cap,a.boss?'#80268f':'#a42133',a.h+' / '+cap)}
 g.restore()}
 function sceneryArt(a){
@@ -567,14 +566,14 @@ for(let i=0;i<homes.length;i++){
 let [x,y]=homes[i],id='foe'+i
 if(i===21&&q.tide?.step!==7)continue
 let present=foes.find(e=>e.id===id)
-if(present){if(!present.boss&&present.h===present.cap&&Math.hypot(present.x-p.x,present.y-p.y)>610)tune(present,i)
+if(present){if(present.h===present.cap&&Math.hypot(present.x-p.x,present.y-p.y)>610)tune(present,i)
 continue}
 if(q[id]===true)delete q[id]
 if(q[id]>Date.now())continue
 if(i!==21&&first&&Math.hypot(p.x-x,p.y-y)<155){q[id]=Date.now()+1500;continue}
 if(i!==21&&(!first||q[id])&&Math.abs(x-p.x)<730&&Math.abs(y-p.y)<580)continue
 delete q[id];let [X,Y]=!built||walkable(x,y)?[x,y]:point(snap(x,y))
-foes.push({x:X,y:Y,id,base:X,home:Y,vertical:0,phase:0,warden:i===21,boss:i===14||i===21,h:i===21?1200:i===14?800:300,f:1,w:0,hit:0,flash:0,wait:0});tune(foes.at(-1),i)
+foes.push({x:X,y:Y,id,base:X,home:Y,vertical:0,phase:0,warden:i===21,boss:i===14||i===21,f:1,w:0,hit:0,flash:0,wait:0});tune(foes.at(-1),i)
 }}
 const yards=[[3470,765],[5010,935]]
 function roadDistance(x,y){
@@ -837,7 +836,7 @@ q.cdR=Math.min(q.cdR,q.meta+cooldown(3));rewards()}
 function hitMob(e,n){
 e.h=Math.max(0,e.h-n);e.flash=.15;if(e.rider){if(!e.h){e.w=e.charge=0;save()}return}
 
-if(!e.h){if(e.warden){q.tide.step=8;earn(36,'Хранитель пал');save();return}if(Math.random()<.38&&q.drops.length<24)q.drops.push([e.x,e.y]);q[e.id]=Date.now()+90000;earn(e.boss?36:e.coins,e.boss?'Страж пепла повержен':'Рыцарь повержен',e.boss?60:30)}}
+if(!e.h){if(e.warden){q.tide.step=8;earn(e.coins,'Хранитель пал');save();return}if(Math.random()<.38&&q.drops.length<24)q.drops.push([e.x,e.y]);q[e.id]=Date.now()+90000;earn(e.coins,e.boss?'Страж пепла повержен':'Рыцарь повержен',e.boss?60:30)}}
 function ability(key){
 
 if(key==='KeyB'&&q.cdB<=0){
@@ -1683,7 +1682,7 @@ let z=e.pool;z.left-=d
 if(z.left<=0&&!z.struck){
 z.struck=true;sound(74,.28)
 if(Math.hypot(p.x-z.x,p.y-z.y)<100&&p.inv<=0&&q.ward<=0&&!dead){
-p.hurt=.19;p.inv=1;takeDamage(200)}}
+p.hurt=.19;p.inv=1;takeDamage(2*(e.power??100))}}
 if(z.left<-.36)e.pool=null
 }else if(r<480&&q.elapsed>=(e.nextSurge||0)){
 e.pool={x:p.x,y:p.y,left:1.55};e.nextSurge=q.elapsed+5.4}}
@@ -1938,10 +1937,12 @@ q.healPart+=maxHealth()*.01*active
 let heal=Math.floor(q.healPart+1e-8)
 q.healPart-=heal;p.h=Math.min(maxHealth(),p.h+heal)}
 function tune(e,i){
-if(e.boss)return
-let rank=clamp((q.lvl||1)+[0,-1,0,1,0][i%5],1,50)
-e.level=rank;e.h=e.cap=300+65*(rank-1)
-e.power=100+10*(rank-1);e.coins=18+4*(rank-1)}
+let offset=e.boss?0:[0,-1,0,1,0][i%5]
+e.level=clamp((q.lvl||1)+offset,1,50)
+let n=e.level-1
+e.h=e.cap=e.warden?1200+160*n:e.boss?800+130*n:300+65*n
+e.power=100+(e.boss?14:10)*n
+e.coins=e.boss?36+8*n:18+4*n}
 function gearArt(id,x,y,h){
 g.save();g.translate(x,y);g.scale(h/64,h/64)
 let k=['#7ddafa','#ff693a','#e9b574','#ff3156','#8cfcde','#c5a1ff','#349aff','#ffba62'][id-9]
