@@ -4,7 +4,7 @@ function box(x,y,w,h,k){g.fillStyle=k;g.fillRect(x,y,w,h)}
 function dot(x,y,r,k){g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill()}
 function poly(k,...a){g.fillStyle=k;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.fill()}
 function line(x,y,X,Y,k,w=1){g.strokeStyle=k;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
-function label(s,x,y,n,k=gold,a='center'){g.font=n+'px Georgia,serif';g.textAlign=a;g.fillStyle=k;g.fillText(s,x,y)}
+function label(s,x,y,n,k=gold,a='center'){g.font=n+'px Valley,serif';g.textAlign=a;g.fillStyle=k;g.fillText(s,x,y)}
 function light(x,y,r,k){let l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,k);l.addColorStop(1,'transparent');dot(x,y,r,l)}
 let seed=82;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 let bg=document.createElement('canvas');bg.width=1560;bg.height=540;
@@ -91,7 +91,7 @@ g.save();if(dead)g.globalAlpha=Math.min(1,dead*3)
 drawHero(img,-X,-Y-(dead?0:8+S(t*4)*4));g.restore()
 if(dead)return
  }else if(dead){let [tex,X,Y]=extraFrame(false,Math.min(15,12+Math.floor((1.48-dead)*4)));g.save();g.globalAlpha=Math.min(1,dead*3);drawHero(tex,-X,-Y);g.restore();return}else grounded(a,dir,age,hurt)
-g.save();g.globalCompositeOperation='lighter'
+g.save();g.globalCompositeOperation=blendFire()
 if(att&&!big){
 for(let i=0;i<2;i++){
 let u=(age-.08-i*.238)/.235
@@ -100,7 +100,7 @@ g.save();g.translate(0,-48);if(diag)g.rotate(back?-pi/4:pi/4);else if(v)g.rotate
 g.scale(1,v?.93:.83)
 for(let m=0;m<14;m++){
 let angle=-1.05+u*2.35-m*.074
-g.globalAlpha=(1-m/14)*Math.sin(pi*u);g.strokeStyle=m<3?'#ffc7a6':'#ff163b';g.lineWidth=6-m*.37
+g.globalAlpha=(1-m/14)*Math.sin(pi*u);g.strokeStyle=m<3?auraColor(1,''):auraColor(0,'');g.lineWidth=6-m*.37
 g.beginPath();g.arc(0,0,108-i*9,angle-.09,angle+.01);g.stroke()}
 g.restore()}}
 g.restore()}
@@ -128,15 +128,15 @@ for(let j=0;j<20;j++)sparks.push({x:e.x,y:e.y-55,u:C(j*2.4)*178,v:S(j*2.4)*178,l
 shots=shots.filter(b=>b.travel<510)
 if(foes.some(e=>!e.h)){foes=foes.filter(e=>e.h);save()}}
 function aura(){
-g.save();g.globalCompositeOperation='lighter'
+g.save();g.globalCompositeOperation=blendFire()
 for(let b of shots)boltFX(b)
 if(pulse){let {x,y,age}=pulse,r=42+age*195
 g.globalAlpha=1-age/.65
-for(let i=0;i<3;i++){g.beginPath();g.ellipse(x,y-240*age+i*18,r,r*.32,0,0,2*pi);g.strokeStyle=i===1?'#ff405e':'#ac68ff';g.lineWidth=3;g.stroke()}
-light(x,y-80,r*1.6,'#ff153e98')
+for(let i=0;i<3;i++){g.beginPath();g.ellipse(x,y-240*age+i*18,r,r*.32,0,0,2*pi);g.strokeStyle=i===1?auraColor(0,''):auraColor(1,'');g.lineWidth=3;g.stroke()}
+light(x,y-80,r*1.6,auraColor(0,'98'))
 for(let i=0;i<24;i++){let a=i*pi/12,X=x+C(a)*r,Y=y+S(a)*r*.4
-poly('#ff093762',X-7,Y,X+7,Y,X+C(a)*28,Y-170*S(age*4.8)-i%5*11)}}
-if(burst){let {x,y,age}=burst,u=age/.53,r=190*Math.min(1,age*4.5)
+poly(auraColor(0,'62'),X-7,Y,X+7,Y,X+C(a)*28,Y-170*S(age*4.8)-i%5*11)}}
+g.globalCompositeOperation='lighter';if(burst){let {x,y,age}=burst,u=age/.53,r=190*Math.min(1,age*4.5)
 g.globalAlpha=1-u;light(x,y,190,'#ff193686')
 for(let i=0;i<3;i++){g.beginPath();g.arc(x,y,r*(1-i*.11),0,pi*2);g.strokeStyle=['#ffd795','#ff5422','#ff153b'][i];g.lineWidth=4-i;g.stroke()}
 for(let i=0;i<48;i++){let a=pi*i/24+u*.44,X=x+C(a)*r,Y=y+S(a)*r
@@ -317,7 +317,7 @@ q.hpScale=100}
 if(q.h<=0){delete q.duel;
 q.x=1660;q.y=520;q.h=600;q.meta=0}if(!q.city){q.x=1610;q.y=480;q.city=true}
 p={x:q.x,y:q.y,h:q.h,f:-1,dash:0,roll:0,inv:0,cd:0,phase:0,vertical:0}
-q.elapsed=q.elapsed||0;timeOfDay();foes=[];populate(true);askNew=false;
+q.lvl=clamp(q.lvl||1,1,50);if(q.lvl===50)q.xp=0;q.elapsed=q.elapsed||0;timeOfDay();foes=[];populate(true);askNew=false;
 mode='play';keys={};near=null;timer=0;initRpg();for(let e of foes)if(!walkable(e.x,e.y)){[e.x,e.y]=point(snap(e.x,e.y));e.base=e.x;e.home=e.y}if(q.duel)enterDuel(q.duel);update(0);save()}
 function save(){try{if(duel){duel.px=p.x;duel.py=p.y}
 Object.assign(q,{x:p.x,y:p.y,h:p.h});localStorage.setItem(saveKey,JSON.stringify(q));return true}catch{return false}}
@@ -615,7 +615,7 @@ let parts=dialog.name.split(' · ')
 label(parts[0],left,329,29,'#ffe7b5','left')
 if(parts[1])label(parts[1].toUpperCase(),881,326,14,'#cfa977','right')
 line(left,345,881,345,'#816642');gem(left,345,3,gold)
-let words='',y=376;g.font='19px Georgia,serif'
+let words='',y=376;g.font='19px Valley,serif'
 for(let w of dialog.msg.split(' ')){if(g.measureText(words+w).width>878-left){label(words,left,y,19,'#edf0e7','left');words='';y+=26}words+=w+' '}
 label(words,left,y,19,'#edf0e7','left')
 dialog.choices.forEach((v,j)=>label((j+1)+'   '+v,left,445+j*30,18,gold,'left'))
@@ -796,8 +796,8 @@ roomsImage.src='./roomsImage-7e472c9ad0.png'
 itemsImage.src='./itemsImage-ec7a01b10b.png'
 const goods=[
 ['Зелье жизни',10,'Восстанавливает 300 здоровья.'],
-['Кираса стража',40,'+200 HP и −10% входящего урона.'],
-['Клинок зари',60,'Добавляет 100 урона к ударам и снарядам.'],
+['Кираса стража',40,'+200 HP и +2 брони.'],
+['Клинок зари',60,'+100 за удар клинком, +250 за снаряд.'],
 ['Перстень ветра',45,'Сокращает перезарядку способностей на 25%.']]
 const rooms={
 house:['Дом у колодца',0,'Отдохнуть','В очаге ещё тлеют угли. Ты восстановил силы.'],
@@ -944,7 +944,7 @@ let id=q.bag[i]
 itemCell(i,x,y,68)
 if(i===selected||h)gem(x-28,y-28,4,'#fff2b1')}
 label('Здоровье   '+p.h+' / '+maxHealth()+'      Урон   '+(q.meta>0?damage():'2 × '+damage()),485,240,17,'#d7e5df','left')
-label('Защита  '+protection()+'%     Скорость  '+stride()+'     Лечение  +'+maxHealth()/100+'/с',485,265,16,'#a8c8bc','left')
+label('Броня '+armor()+' (−'+protection()+'%)    Скорость '+stride()+'    Лечение +'+maxHealth()/100+'/с',485,265,16,'#a8c8bc','left')
 let id=q.bag[drag>=0?drag:slotAt(...mouse)]??q.bag[selected]
 if(id!=null){label(goods[id][0]+' · '+rarity[id],485,306,20,rarityInk[id],'left');label(goods[id][2],485,337,17,'#e1e6e1','left')}
 else label('Выбери предмет в рюкзаке',485,315,19,'#d6d4c7','left')
@@ -1125,7 +1125,7 @@ if(p.dash<=0&&p.reload<=0){p.cd=.61;p.reload=.85/atkSpeed();sound(258,.08)}
 o.next=q.elapsed+.27;o.way=route(p.x,p.y,e.x,e.y)
 if(!o.way.length&&o.hunt){o.track=null;o.way=route(p.x,p.y,o.X,o.Y)}}}
 function atkSpeed(){return 1+(q.lvl-1)*.025}
-function damage(){return (q.bag[17]===5?500:q.bag[17]===10?320:q.bag[17]?200:100)+(q.meta>0?100:0)+100*Math.floor((q.lvl-1)/5)}
+function damage(meta=q.meta>0){let base=(q.bag[17]===5?500:q.bag[17]===10?320:q.bag[17]?200:100)+100*Math.floor((q.lvl-1)/5);return meta?Math.round(base*2.5):base}
 function heroHit(e){
 let dx=e.x-p.x,dy=e.y-p.y,l=C(p.angle)*dx+S(p.angle)*dy
 return l>=-5&&l<=128&&Math.abs(S(p.angle)*dx-C(p.angle)*dy)<60&&clearLine(p.x,p.y,e.x,e.y)}
@@ -1188,8 +1188,13 @@ function xpGoal(){return 60+20*q.lvl}
 function manaCap(){return (q.tide?.ending===2?130:100)+10*(q.lvl-1)}
 function stride(){return (q.boots?315:244)+(q.bag[19]===14?85:q.bag[19]===11?45:0)+3*(q.lvl-1)}
 function gain(n){
-q.xp+=n
-while(q.xp>=xpGoal()){q.xp-=xpGoal();q.lvl++;q.mana=manaCap();q.points=Math.min(12-q.ranks.reduce((a,b)=>a+b-1,0),q.points+1);toast('Уровень '+q.lvl+'   ·   Улучши способность');sound(780,.5)}}
+if(q.lvl>=50)return;q.xp+=n
+while(q.lvl<50&&q.xp>=xpGoal()){
+q.xp-=xpGoal();q.lvl++;q.mana=manaCap()
+q.points=Math.min(12-q.ranks.reduce((a,b)=>a+b-1,0),q.points+1)
+if(q.lvl===50)q.xp=0
+toast('Уровень '+q.lvl+(q.lvl%10===0?'   ·   +1 брони':q.lvl%10===1?'   ·   '+palettes[tier()][3]+' огонь':q.points?'   ·   Улучши способность':''))
+sound(780,.5)}}
 function study(i){if(q.points&&q.ranks[i]<4){q.points--;q.ranks[i]++;save();sound(440)}}
 function cooldown(i){
 let seconds=[5,10,1.8-.25*q.ranks[2],2][i]
@@ -1206,10 +1211,10 @@ if(!mouseCast&&inView&&mouse[1]<414)face(p,X-p.x,Y-p.y)
 stopAll();p.roll=cooldown(2);p.dash=.15+q.ranks[2]*.02;p.inv=.34;sound(120)}
 else if(i===3)morph()
 else ability(i?'KeyN':'KeyB')}
-function spellText(i){return [100*(1+q.ranks[0])+' урона врагам в радиусе 190.',(3+q.ranks[1])+' сек. полной защиты от урона.','Рывок к курсору. Уровень увеличивает дальность.','Полёт и дальняя атака на '+(13+2*q.ranks[3])+' сек.'][i]}
+function spellText(i){return [100*(1+q.ranks[0])+' урона врагам в радиусе 190.',(3+q.ranks[1])+' сек. полной защиты от урона.','Рывок к курсору. Уровень увеличивает дальность.','Полёт '+(13+2*q.ranks[3])+' с. Снаряд наносит '+damage(true)+' урона.'][i]}
 function hitBox(x,y,w,h){return mouse[0]>=x&&mouse[0]<x+w&&mouse[1]>=y&&mouse[1]<y+h}
 function btn(x,y,w,h,name){
-box(x,y,w,h,hitBox(x,y,w,h)?'#593932':'#121b27ed');rim(x,y,w,h);g.font='14px Georgia';g.textAlign='center';g.fillStyle='#f3d9aa';g.fillText(name,x+w/2,y+h*.68,w-6)}
+box(x,y,w,h,hitBox(x,y,w,h)?'#593932':'#121b27ed');rim(x,y,w,h);g.font='14px Valley';g.textAlign='center';g.fillStyle='#f3d9aa';g.fillText(name,x+w/2,y+h*.68,w-6)}
 function bar(x,y,w,h,v,color,str){
 box(x,y,w,h,'#101019');box(x+1,y+1,(w-2)*clamp(v,0,1),h-2,color);box(x+1,y+1,w-2,3,'#ffffff25')
 if(str)label(str,x+w/2,y+h-4,13,'#fff7e2')}
@@ -1243,7 +1248,7 @@ return false}
 function hud(){
 hint=null
 if(!duel){box(10,9,353,30,'#06101cec')
-g.font='16px Georgia';g.textAlign='left';g.fillStyle=gold;g.fillText(district()+'   ·   '+String(Math.floor(clockHour)).padStart(2,'0')+':'+String(Math.floor(clockHour%1*60)).padStart(2,'0')+'   ·   '+weathers[sky],22,30,264)
+g.font='16px Valley';g.textAlign='left';g.fillStyle=gold;g.fillText(district()+'   ·   '+String(Math.floor(clockHour)).padStart(2,'0')+':'+String(Math.floor(clockHour%1*60)).padStart(2,'0')+'   ·   '+weathers[sky],22,30,264)
 label('День '+(day+1),352,30,14,'#c9d6d3','right')
 if(safe(p.x,p.y)){box(10,40,169,22,'#06101cc9');label('✦  Безопасная зона',94,56,14,'#9bdfbe')}
 btn(375,10,113,27,'F2  Настройки');btn(494,10,63,27,'F1  ?');btn(562,10,62,27,keyName('KeyM')+' Карта');btn(629,10,81,27,keyName('KeyJ')+' Журнал');btn(715,10,125,27,tracking?keyName('KeyC')+' Следовать ✓':keyName('KeyC')+' Свободная');btn(846,10,45,27,'−');btn(896,10,46,27,'+')
@@ -1255,7 +1260,7 @@ line(0,414,960,414,'#b68b53',2)
 for(let i of [3,218,423,682,825,956]){line(i,418,i,535,'#725b3f',1);gem(i,415,5,gold);gem(i,533,4,gold)}
 minimap()
 livingPortrait()
-if(hitBox(222,420,198,116))hint=['Уровень '+q.lvl+'   ·   '+q.xp+' / '+xpGoal()+' XP','Сила даёт здоровье, интеллект — запас маны.','Ловкость ускоряет атаки и передвижение.']
+if(hitBox(222,420,198,116))hint=['Уровень '+q.lvl+(q.lvl===50?'   ·   Максимум':'   ·   '+q.xp+' / '+xpGoal()+' XP'),'Броня '+armor()+'   ·   Снижение урона '+protection()+'%','Клинки 2 × '+damage(false)+'   ·   Снаряд '+damage(true)]
 for(let i=0;i<4;i++){
 let X=435+i*63,Y=423
 rune(i+2,X,Y,50);cdMask(X,Y,50,cds()[i],cooldown(i)+(i===3&&q.meta>0?13+2*q.ranks[3]:0));rim(X,Y,50,50)
@@ -1391,37 +1396,37 @@ if(blocked&&!id.startsWith('Zoom'))return
 act(id)}
 function keyBadge(id,x,y,w){
 let text=keyName(id),n=Math.min(w,Math.max(15,6+text.length*7))
-box(x,y,n,15,ink);g.font='bold 12px Georgia';g.fillStyle='#ffedbe';g.textAlign='center';g.fillText(text,x+n/2,y+12,n-3)}
+box(x,y,n,15,ink);g.font='bold 12px Valley';g.fillStyle='#ffedbe';g.textAlign='center';g.fillText(text,x+n/2,y+12,n-3)}
 const emberMaps=new WeakMap()
 function emberMap(b){
-if(emberMaps.has(b))return emberMaps.get(b)
+if(emberMaps.get(b)?.grade===tier())return emberMaps.get(b)
 let mask=document.createElement('canvas'),w=mask.width=Math.round(b.logicalW),h=mask.height=Math.round(b.logicalH)
 let ctx=mask.getContext('2d');ctx.drawImage(b,0,0,w,h)
-let spots=[]
+let grade=tier(),spots=[]
 if(typeof ctx.getImageData==="function"&&w>0&&typeof ctx.putImageData==="function"&&b.width>1&&typeof document.body!=="undefined"){
 let data=ctx.getImageData(0,0,w,h),v=data.data
 if(v)for(let k=0;k<v.length;k+=4){
 let red=v[k],index=k/4,x=index%w,y=Math.floor(index/w)
 let hot=clamp((red-Math.max(v[k+1],v[k+2])-45)/120,0,1)*clamp((red-115)/98,0,1)
 if(hot>.56&&v[k+3]>140&&y>h*.25)spots.push([x,y])
-v[k]=255;v[k+1]=47;v[k+2]=13;v[k+3]*=hot}
+v[k]=[255,12,16,255,1][grade];v[k+1]=[47,90,255,255,1][grade];v[k+2]=[13,255,110,255,7][grade];v[k+3]*=hot}
 if(v)ctx.putImageData(data,0,0)}
 let glow=document.createElement('canvas');glow.width=w+36;glow.height=h+36
 let layer=glow.getContext('2d');layer.filter='blur(4px)';layer.drawImage(mask,18,18)
 layer.filter='blur(9px)';layer.drawImage(mask,18,18)
-let info={mask,glow,spots};emberMaps.set(b,info);return info}
+let info={mask,glow,spots,grade};emberMaps.set(b,info);return info}
 function drawHero(b,x,y){
-drawHD(b,x,y)
+drawAuraSprite(b,x,y)
 if(dead)return
 let {mask,glow,spots}=emberMap(b),big=q.meta>0,attack=p.cd>0?S(pi*p.cd/.61):0
-g.save();g.translate(x,y);g.globalCompositeOperation='lighter'
+g.save();g.translate(x,y);g.globalCompositeOperation=blendFire()
 g.globalAlpha=.55+.19*S(t*5)+.22*attack;g.drawImage(glow,-18,-18)
 g.globalAlpha=.19+.12*C(t*6)+.25*attack;g.drawImage(mask,0,0)
 for(let i=0;i<(big?25:16)&&spots.length;i++){
 let u=(t*1.65+i*.618)%1,[X,Y]=spots[(i*773+31)%spots.length]
 g.globalAlpha=(1-u)*.94
 let a=X+u*(8*S(i*45+t*3)-6),d=Y-u*(14+i%5*5)
-line(a,d,a+S(i)*2,d+2+i%4,i%3?'#ff3e0a':'#ffb97a',1.45)}
+line(a,d,a+S(i)*2,d+2+i%4,i%3?auraColor(0,''):auraColor(1,''),1.45)}
 g.restore()}
 let motes=[],lastMote=0
 function wakeStep(){
@@ -1435,10 +1440,10 @@ function wake(){
 for(let m of motes){
 let u=(t-m.t)/m.life,x=m.x+u*S(m.seed)*13,y=m.y-u*(m.big?65:26)
 g.save();g.globalAlpha=(1-u)*.85
-if(m.big){light(x,y-17,26+u*18,'#120b21d9');light(x+6,y-29,16,'#580d26b3')}
-else if(u<.5)light(x,y,14,'#ff401d86')
-g.globalCompositeOperation='lighter'
-line(x,y-4,x+S(m.seed)*3,y-9,'#fe4318',2);dot(x,y-6,1.3,'#ffba61');g.restore()}}
+if(m.big){light(x,y-17,26+u*18,'#120b21d9');light(x+6,y-29,16,auraColor(2,'b3'))}
+else if(u<.5)light(x,y,14,auraColor(0,'86'))
+g.globalCompositeOperation=blendFire()
+line(x,y-4,x+S(m.seed)*3,y-9,auraColor(0,''),2);dot(x,y-6,1.3,auraColor(1,''));g.restore()}}
 function boltFX(b){
 g.save()
 for(let i=16;i>=0;i--){
@@ -1447,11 +1452,11 @@ let u=1-i/17,f=Math.max(0,1-(b.travel-dist)/b.span)
 let X=b.x-b.dx*dist+b.ox*f,Y=b.y-b.dy*dist-55+b.oy*f
 let w=S(i*2.7+t*16)*i*.7
 g.globalAlpha=u*.82;g.globalCompositeOperation='source-over'
-light(X+w,Y-w,19,'#250718ed')
-g.globalCompositeOperation='lighter'
-line(X,Y,X-b.dx*8,Y-b.dy*8,'#ff250e99',1+u*4)
-dot(X+w,Y+w,1.8,'#ff6735')
-if(!i){light(X,Y,44,'#ff1810');dot(X,Y,8,'#ff4a26');dot(X,Y,4,'#ffe9c3')}}
+light(X+w,Y-w,19,auraColor(2,'ed'))
+g.globalCompositeOperation=blendFire()
+line(X,Y,X-b.dx*8,Y-b.dy*8,auraColor(0,'99'),1+u*4)
+dot(X+w,Y+w,1.8,auraColor(1,''))
+if(!i){light(X,Y,44,auraColor(0,''));dot(X,Y,8,auraColor(0,''));dot(X,Y,4,auraColor(1,''))}}
 g.restore()}
 const visages=new Image(),flight=new Image()
 visages.src='./visages-9417dc97a3.png'
@@ -1477,18 +1482,18 @@ let radius=span[lo]+(span[hi]-span[lo])*(spread-lo)
 g.scale(side*depth*radius/span[large?index:index-6],1)
 g.rotate((large?.165:.24)*S(phase-.47)+(large?.06:-.29)-attack*.09)
 g.globalAlpha=alpha
-drawHD(tex,dx,dy)
+drawAuraSprite(tex,dx,dy)
 let {mask,glow,spots}=emberMap(tex)
-g.globalCompositeOperation='lighter'
+g.globalCompositeOperation=blendFire()
 g.globalAlpha=alpha*(.78+.19*S(phase+.3)+.21*attack)
-g.drawImage(glow,dx-18,dy-18);light(dx+W*.36,dy+H*.47,large?60:34,'#ff021d60')
+g.drawImage(glow,dx-18,dy-18);light(dx+W*.36,dy+H*.47,large?60:34,auraColor(0,'60'))
 
 g.globalAlpha=alpha*(.21+.11*C(phase)+attack*.21);g.drawImage(mask,dx,dy)
 for(let i=0;i<(large?19:9)&&spots.length;i++){
 let u=(t*.88+i*.618)%1,[X,Y]=spots[(i*197+19)%spots.length]
 g.globalAlpha=alpha*(1-u)*.9
 let a=dx+X+u*14,b=dy+Y-u*33
-line(a,b,a-2,b+3,'#ff4321',1.25)}
+line(a,b,a-2,b+3,auraColor(0,''),1.25)}
 g.restore()}
 function shoulders(a,dir,pose,texture,x,y){
 let large=q.meta>0,side=dir===0||dir===4,diag=dir%2,rear=dir>=5
@@ -1525,7 +1530,7 @@ let w=large?10:7,h=large?36:24
 g.beginPath();g.moveTo(-w*.54,-h*.65);g.lineTo(w*.54,-h*.65)
 g.lineTo(w,.1*h);g.lineTo(w*.48,h*.49);g.lineTo(w*.28,h);g.lineTo(-w*.28,h)
 g.lineTo(-w*.48,h*.49);g.lineTo(-w,.1*h);g.closePath();g.clip()
-drawHD(texture,x-neckX,y-neckY);g.restore()}}
+drawHD(colored(texture),x-neckX,y-neckY);g.restore()}}
 const airborne=new Image()
 airborne.src='./airborne-dcc9cb990b.png'
 function floatOffset(a){
@@ -1549,9 +1554,9 @@ let height=[192,181,189,182][row],ratio=height/h
 shoulders(a,dir,row,scaled(airborne,l,start,w,h,Math.round(w*ratio),height),Math.round((l-center)*ratio),-191+(row===3?9:0))}
 if(row===3||row===5){
 let x=(row===5?[0,44,55,56,0]:[0,16,30,22,0])[i],y=row===5?-136:-111
-g.save();g.globalCompositeOperation='lighter';light(x,y,44,'#ff061967')
+g.save();g.globalCompositeOperation=blendFire();light(x,y,44,auraColor(0,'67'))
 for(let j=0;j<10;j++){let angle=t*10+j*2.4,r=12+(j*7+t*34)%22
-line(x+C(angle)*r,y+S(angle)*r,x+C(angle-.22)*(r+5),y+S(angle-.22)*(r+5),'#ff915d',1.4)}
+line(x+C(angle)*r,y+S(angle)*r,x+C(angle-.22)*(r+5),y+S(angle-.22)*(r+5),auraColor(1,''),1.4)}
 g.restore()}
 g.restore()}
 
@@ -1560,26 +1565,26 @@ let big=q.meta>0
 g.save()
 g.beginPath();g.rect(225,426,102,108);g.clip()
 let bob=1.6*S(t*2.7),d=p.hurt>0?S(72*t)*2:0
-g.drawImage(scaled(visages,big?891:2,2,881,882,110,110),221+d,425+bob,110,110)
-for(let i=0;i<11;i++){let u=(t*.42+i*.377)%1;dot(229+((i*37)%86)+S(i+t*2)*4,535-104*u,.8,'#ffb95db0')}
+g.drawImage(colored(scaled(visages,big?891:2,2,881,882,110,110)),221+d,425+bob,110,110)
+for(let i=0;i<11;i++){let u=(t*.42+i*.377)%1;dot(229+((i*37)%86)+S(i+t*2)*4,535-104*u,.8,auraColor(1,'b0'))}
 let fade=g.createLinearGradient(298,0,390,0)
 fade.addColorStop(0,'#03071200');fade.addColorStop(.34,'#040813cf');fade.addColorStop(1,'#030811')
 box(298,426,118,108,fade)
-g.globalCompositeOperation='lighter'
+g.globalCompositeOperation=blendFire()
 let power=p.cd>0?S(pi*p.cd/.61):0
-light((big?295:282)+d,(big?466:473)+bob,10+power*15+S(t*4)*4,'#ff310bd9')
+light((big?295:282)+d,(big?466:473)+bob,10+power*15+S(t*4)*4,auraColor(0,'d9'))
 if(p.hurt>0||pulse)box(225,426,102,108,p.hurt>0?'#ff16154b':'rgba(162,76,238,'+Math.max(0,.52-pulse.age)+')')
 g.restore()
 if(dead)box(225,426,102,108,'#070d18ac')
 rim(225,425,191,110)
 box(225,418,191,17,'#070e1bea')
-label('Т Е Р Р О Р Б Л Е Й Д',320,431,12,'#fcf4da')
-let vals=[['Урон',(big?'':'2×')+damage()],['Броня',protection()+'%'],['Атак/с',(atkSpeed()/.85).toFixed(2)],['Скор.',stride()],['Дальн.',big?438:91]]
+heroTitle()
+let vals=[['Урон',(big?'':'2×')+damage()],['Броня',armor()],['Атак/с',(atkSpeed()/.85).toFixed(2)],['Скор.',stride()],['Дальн.',big?438:91]]
 vals.forEach(([a,b],i)=>{label(a,326,449+i*15,12,'#c7c7c9','left');label(b,409,449+i*15,13,i?'#f7f3e9':'#7ae8fd','right')})
 box(226,512,189,22,'#040813d9')
 ;[maxHealth()/100+' СИЛ',q.lvl+9+' ЛОВ',manaCap()/10+' ИНТ'].forEach((a,i)=>label(a,267+i*57,526,12,['#ff967c','#b2df83','#80d7ff'][i]))
 dot(236,521,10,ink);label(q.lvl,236,526,13,gold)
-bar(226,530,189,5,q.xp/xpGoal(),'#d89d39')}
+bar(226,530,189,5,q.lvl===50?1:q.xp/xpGoal(),'#d89d39')}
 
 const tides=new Image()
 tides.src='./tides-ec4558d67b.png'
@@ -1738,7 +1743,7 @@ box(x+118,y+8,220,23,'#060d18ec');label(keyName('KeyT')+'   ·   Перепра�
 function gateTalk(){
 if(!q.ep){say('Врата последней клятвы',q.end?'Поговори с Мартой в Вельграде, чтобы завершить историю и открыть Врата.':'Врата запечатаны. Заверши историю «Пепельный звон» и вернись к Марте.');return}
 if(q.knightWon){say('Врата последней клятвы','Всадник повержен. Теперь по ту сторону слышен только ветер.');return}
-say('Всадник без головы','100 000 HP   ·   800 урона за удар. Выйти можно только после победы или смерти. Награда — Клинок клятвы (+400 к урону).',['Переступить порог','Остаться в долине']);dialog.gate=true}
+say('Всадник без головы','100 000 HP   ·   Удар с учётом брони — '+mitigated(800)+' HP. Выйти можно только после победы или смерти. Награда — Клинок клятвы (+400 к урону).',['Переступить порог','Остаться в долине']);dialog.gate=true}
 function enterDuel(saved){
 if(duel||!q.ep||q.knightWon)return
 stopAll();near=null;mode='play';keys={};shots=[];sparks=[];burst=pulse=null;motes=[];timer=0
@@ -1760,7 +1765,7 @@ p.x=580;p.y=1610;p.inv=2;q.knightWon=true
 let prev=q.bag[17]
 if(prev!=null&&!stash(prev))q.storedBlade=prev
 q.bag[17]=5;q.qty[17]=1;centerCamera(true);save()
-say('Клятва исполнена','Всадник рассыпался в пепел. Клинок клятвы экипирован и даёт +400 к урону каждого удара и снаряда.'+(prev!=null?(q.storedBlade?' Предыдущий клинок зарезервирован до освобождения ячейки.':' Прежний клинок в рюкзаке.'):''))
+say('Клятва исполнена','Всадник рассыпался в пепел. Клинок клятвы экипирован и даёт +400 за удар клинком и +1000 за снаряд.'+(prev!=null?(q.storedBlade?' Предыдущий клинок зарезервирован до освобождения ячейки.':' Прежний клинок в рюкзаке.'):''))
 sound(590,.8)}}
 function riderDamage(e){
 if(e.struck||p.inv>0||q.ward>0||dead)return
@@ -1849,27 +1854,79 @@ if(!e.h)label('Клятва исполнена',480,180,27,gold)}}
 function ringMini(){
 box(10,422,202,110,'#090f18');dot(64,477,47,'#24404a')
 for(let a of [p,duel])dot(64+(a.x-AX)*.133,477+(a.y-AY)*.133,4,a===p?'#69ff94':'#ff5164')
-label('Врата',161,454,16,gold);label('Удар  800 HP',161,480,14,'#ff9887');label('Выход закрыт',161,507,13,'#c7d2d7')}
+label('Врата',161,454,16,gold);label('Удар  '+mitigated(800)+' HP',161,480,14,'#ff9887');label('Выход закрыт',161,507,13,'#c7d2d7')}
 
 
-goods[5]=['Клинок клятвы',0,'+400 к урону'];rarity[5]='Легендарное';rarityInk[5]='#ffc354'
+goods[5]=['Клинок клятвы',0,'+400 за удар клинком, +1000 за снаряд.'];rarity[5]='Легендарное';rarityInk[5]='#ffc354'
 const stock={forge:[1,2,9,10],inn:[0,15,16],market:[3,11,12,13,14]}
 const gearSlot={1:16,2:17,3:18,5:17,9:16,10:17,11:19,12:20,13:18,14:19}
 const supplies={0:[300,0],15:[0,45],16:[160,20]}
 function stockList(){return stock[room?.id]||stock.market}
 function addItem(i,name,cost,desc,tier){
 goods[i]=[name,cost,desc];rarity[i]=['Обычное','Редкое','Эпическое'][tier];rarityInk[i]=['#ddd1b8','#75d0ff','#de9aff'][tier]}
-addItem(9,'Латы бастиона',180,'+300 HP и −25% входящего урона.',2)
-addItem(10,'Клык заката',165,'+220 урона к ударам и снарядам.',2)
+addItem(9,'Латы бастиона',180,'+300 HP и +4 брони.',2)
+addItem(10,'Клык заката',165,'+220 за удар клинком, +550 за снаряд.',2)
 addItem(11,'Сапоги гонца',55,'+45 к скорости передвижения.',1)
 addItem(12,'Сердце рябины',135,'+400 к максимальному здоровью.',2)
-addItem(13,'Печать утёса',95,'Снижает входящий урон на 15%.',1)
+addItem(13,'Печать утёса',95,'+2 брони. Складывается с доспехами.',1)
 addItem(14,'Шаг бури',150,'+85 к скорости передвижения.',2)
 addItem(15,'Фласка маны',16,'Восстанавливает 45 маны.',0)
 addItem(16,'Пирог с дичью',12,'Восстанавливает 160 HP и 20 маны.',0)
-function protection(){return (q.bag[16]===9?25:q.bag[16]===1?10:0)+(q.bag[18]===13?15:0)}
+const palettes=[
+['#ff2712','#ffbc80','#580d26','Красный'],
+['#1273ff','#9beaff','#071f61','Синий'],
+['#09f879','#aeffd7','#044833','Зелёный'],
+['#ffffff','#ffffff','#8496b3','Белый'],
+['#03020a','#c4c6de','#010009','Чёрный']]
+function tier(){return clamp(Math.floor(((q?.lvl||1)-1)/10),0,4)}
+function auraColor(shade=0,alpha=''){return palettes[tier()][shade]+alpha}
+function blendFire(){return tier()===4?'source-over':'lighter'}
+let tinted=new WeakMap()
+function colored(b){
+let grade=tier()
+if(!grade||!document.body)return b
+let old=tinted.get(b)
+if(old?.grade===grade)return old
+let out=document.createElement('canvas'),w=out.width=b.width,h=out.height=b.height
+out.grade=grade;out.logicalW=b.logicalW;out.logicalH=b.logicalH
+let ctx=out.getContext('2d');ctx.drawImage(b,0,0)
+let data=ctx.getImageData(0,0,w,h),v=data.data
+for(let j=0;j<v.length;j+=4){
+if(!v[j+3])continue
+let r=v[j],a=v[j+1],c=v[j+2],base=Math.min(a,c),heat=r-base
+if(r<=Math.max(a,c)||heat<4)continue
+let white=grade===3
+if(grade===4){
+let edge=Math.max(0,(r-198)*2.5)
+v[j]=base*.42+edge;v[j+1]=base*.46+edge;v[j+2]=base*.62+edge+heat*.055
+}else{
+v[j]=white?r:base
+v[j+1]=grade===1?base+heat*.45:r
+v[j+2]=grade===2?base+heat*.48:r}}
+ctx.putImageData(data,0,0);tinted.set(b,out);return out}
+function armor(){return Math.floor(q.lvl/10)+(q.bag[16]===9?4:q.bag[16]===1?2:0)+(q.bag[18]===13?2:0)}
+function protection(){return Math.round(1000*armor()/(8+armor()))/10}
+function mitigated(base){return Math.max(1,Math.round(base*8/(8+armor())))}
+function drawAuraSprite(b,x,y){
+if(tier()===4){
+let sprite=colored(b)
+if(!sprite.rim){
+let rim=sprite.rim=document.createElement('canvas'),ratio=sprite.width/sprite.logicalW,pad=8*ratio
+rim.width=sprite.width+2*pad;rim.height=sprite.height+2*pad
+rim.logicalW=sprite.logicalW+16;rim.logicalH=sprite.logicalH+16
+let ctx=rim.getContext('2d');ctx.shadowBlur=5*ratio;ctx.shadowColor='#bac5f591';ctx.drawImage(sprite,pad,pad)}
+drawHD(sprite.rim,x-8,y-8)}
+else drawHD(colored(b),x,y)}
+function heroTitle(){
+g.save();g.font='14px Herald, serif';g.fillStyle='#ffedcd';g.textAlign='center'
+g.fillText('Terrorblade',320,431,151)
+for(let x of [241,399]){gem(x,426,5,auraColor(1));gem(x,426,3.8,auraColor())}
+g.restore()}
+if(document.fonts){document.fonts.load('16px Valley');document.fonts.load('14px Herald')}
+
+
 function takeDamage(base){
-let amount=Math.max(1,Math.round(base*(100-protection())/100))
+let amount=mitigated(base)
 p.h=Math.max(0,p.h-amount);q.rest=5;q.healPart=0
 if(!p.h)down()
 return amount}
@@ -1882,7 +1939,7 @@ let heal=Math.floor(q.healPart+1e-8)
 q.healPart-=heal;p.h=Math.min(maxHealth(),p.h+heal)}
 function tune(e,i){
 if(e.boss)return
-let rank=Math.max(1,(q.lvl||1)+[0,-1,0,1,0][i%5])
+let rank=clamp((q.lvl||1)+[0,-1,0,1,0][i%5],1,50)
 e.level=rank;e.h=e.cap=300+65*(rank-1)
 e.power=100+10*(rank-1);e.coins=18+4*(rank-1)}
 function gearArt(id,x,y,h){
