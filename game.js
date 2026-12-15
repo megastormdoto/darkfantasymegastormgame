@@ -106,8 +106,8 @@ g.restore()}}
 g.restore()}
 function ripple(x,y){pulse={x,y,age:0};sound(92,.63)}
 function morph(){
-if(q.cdR>0||p.cd>0||room)return
-q.meta=13+q.ranks[3]*2;if(Math.abs((p.x-cam)*zoom-480)<32&&Math.abs((p.y-cy)*zoom-230)<35)centerCamera();q.cdR=q.bag[18]===3?18:24;ripple(p.x,p.y);save()}
+if(q.meta>0||q.cdR>0||p.cd>0||room)return
+q.meta=13+q.ranks[3]*2;if(Math.abs((p.x-cam)*zoom-480)<32&&Math.abs((p.y-cy)*zoom-230)<35)centerCamera();q.cdR=q.meta+cooldown(3);ripple(p.x,p.y);save()}
 function castBolt(){
 let dx=C(p.angle),dy=S(p.angle)
 let dir=bearing(p),sign=[3,4,5].includes(dir)?-1:1
@@ -234,7 +234,10 @@ let y=4*S(t*4)-6
 if(a.w>0){g.strokeStyle='#ff814b';g.lineWidth=2;g.beginPath();g.ellipse(0,0,85,40,0,0,pi*2);g.stroke()}
 coastSprite(7,a.hit>0?16:0,y,131);light(0,y-103,54,'#2bf7dc67')
 }else if(enemy)monster(a);else terror(a)
-if(enemy)for(let i=0;i<a.h;i++)box(i*13-(a.warden?77:a.boss?51:18),a.warden?-148:-114,10,3,a.boss?'#cf70ff':'#ff7653')
+if(enemy){
+let cap=a.warden?1200:a.boss?800:300,w=a.boss?86:62,Y=a.warden?-153:-133
+g.scale(f,1)
+bar(-w/2,Y,w,16,a.h/cap,a.boss?'#80268f':'#a42133',a.h+' / '+cap)}
 g.restore()}
 function sceneryArt(a){
 let [n,x,y,id]=a
@@ -304,8 +307,12 @@ let q,cam=0,cy=0,near,dialog,notice='',timer=0,sw=0
 function start(load){dead=0;duel=null;reserveFoes=[];
 
 q={x:1610,y:480,h:6};if(load)try{Object.assign(q,JSON.parse(localStorage.getItem(saveKey)))}catch{}
+if(!q.hpScale){
+q.h*=100
+if(q.duel)q.duel.h*=100
+q.hpScale=100}
 if(q.h<=0){delete q.duel;
-q.x=1660;q.y=520;q.h=6;q.meta=0}if(!q.city){q.x=1610;q.y=480;q.city=true}
+q.x=1660;q.y=520;q.h=600;q.meta=0}if(!q.city){q.x=1610;q.y=480;q.city=true}
 p={x:q.x,y:q.y,h:q.h,f:-1,dash:0,roll:0,inv:0,cd:0,phase:0,vertical:0}
 q.elapsed=q.elapsed||0;timeOfDay();foes=[];populate(true);askNew=false;
 mode='play';keys={};near=null;timer=0;initRpg();for(let e of foes)if(!walkable(e.x,e.y)){[e.x,e.y]=point(snap(e.x,e.y));e.base=e.x;e.home=e.y}if(q.duel)enterDuel(q.duel);update(0);save()}
@@ -333,7 +340,7 @@ if(q.west&&q.east){q.anna=true;say(n,'Я удержала второй удар.
 case 'bell':if(q.end)say(n,q.end===1?'Проклятие снято. Колокол снова звучит.':'Бронза спит под камнями.')
 else if(q.anna&&q.begin)say(n,'Осколки срастаются в твоих руках. Марта ждёт в городе. Что ты оставишь ей?',['Позвонить и снять проклятие','Сохранить голос Анны'])
 else say(n,goal()+'.');break
-case 'witch':q.herbs=true;if(count()>=2&&!q.charm){q.charm=true;p.h=maxHealth();say(n,'Из лунника я сплела тебе оберег. Теперь у тебя восемь сердец.')}else say(n,q.charm?'Оберег по-прежнему хранит тебя.':'Мне нужны два лунника. Смотри у северной опушки и на юге леса. Принеси их, и я сплету оберег.');break
+case 'witch':q.herbs=true;if(count()>=2&&!q.charm){q.charm=true;p.h=maxHealth();say(n,'Из лунника я сплела тебе оберег. Теперь у тебя на 200 HP больше.')}else say(n,q.charm?'Оберег по-прежнему хранит тебя.':'Мне нужны два лунника. Смотри у северной опушки и на юге леса. Принеси их, и я сплету оберег.');break
 case 'leo':q.job=true;if(q.book&&!q.boots){q.boots=true;say(n,'Мой дневник! Возьми дорожные сапоги. В них ты будешь ходить быстрее.')}else say(n,q.boots?'Сапоги пришлись впору. Доброй дороги!':'Я обронил дневник по пути к склепу. Поищи у воды к востоку отсюда.');break
 case 'book':q.book=true;say(n,'«Тени не покидают своих троп. Держись в стороне, и они пройдут мимо». На обложке имя смотрителя Льва.');break
 case 'rada':q.order=true;if(q.cargo&&!q.lantern){q.lantern=true;say(n,'Мои фонари! Один оставь себе. Он будет освещать дорогу.')}else say(n,q.lantern?'Доброй дороги, путник.':'Груз фонарей пропал на дальнем востоке, к северу от маяка. Вернёшь его?');break
@@ -405,6 +412,7 @@ if(mode==='play'&&!room&&e.button===1){e.preventDefault();tracking=false;mid=[x,
 if(mode==='play'&&!room&&e.button===0&&quickIndex(x,y)>=0){let j=quickIndex(x,y);if(q.bag[j]!=null){quickPick=j;fromXY=[x,y];c.setPointerCapture?.(e.pointerId)}return}
 if(mode==='play'&&!room&&e.button===0&&commandBar())return
 if(mode==='play'&&!room&&y>=414)return
+if(mode==='play'&&!room&&!movingAttack&&e.button===0){giveOrder(...toWorld(x,y),false,true);return}
 if(mode==='play'&&(e.button===2||movingAttack)){if(dead)return;pressR=e.button===2&&!movingAttack;repeatAt=t+.15;giveOrder(...toWorld(x,y),movingAttack);return}
 if(mode==='log'&&!e.button){
 if(hitBox(355,38,235,37)){eastPage=!eastPage;return}
@@ -425,7 +433,7 @@ input('Click')}
 for(let ev of ['keydown','pointerdown'])addEventListener(ev,()=>{if(!ac&&window.AudioContext)ac=new AudioContext()},true)
 function visible(id){return !(q[id]&&(id.startsWith('flower')||id==='book'))}
 function clamp(x,a,b){return Math.max(a,Math.min(x,b))}
-function update(d){beat=(beat+d*(q.meta>0?(p.walk?6.6:4.7):(p.walk?5.4:3.2)))%(pi*2);if(dead){dead-=d;if(dead<=0)rebirth();return}p.hurt=(p.hurt||0)-d;p.reload-=d;q.potion=Math.max(0,q.potion-d);q.mana=Math.min(manaCap(),q.mana+d*2.7);if(pressR&&(room||mouse[1]<414)&&t>repeatAt){repeatAt=t+.14;command(...toWorld(...mouse),null,false,false)}q.elapsed+=d;timeOfDay();
+function update(d){beat=(beat+d*(q.meta>0?(p.walk?6.6:4.7):(p.walk?5.4:3.2)))%(pi*2);if(dead){dead-=d;if(dead<=0)rebirth();return}p.hurt=(p.hurt||0)-d;p.reload-=d;q.potion=Math.max(0,q.potion-d);q.mana=Math.min(manaCap(),q.mana+d*1.2);if(pressR&&(room||mouse[1]<414)&&t>repeatAt){repeatAt=t+.14;command(...toWorld(...mouse),null,false,false)}q.elapsed+=d;timeOfDay();
 for(let k of ['cdB','cdN','ward'])q[k]=Math.max(0,q[k]-d)
 if(burst&&(burst.age+=d)>.53)burst=null
 if(room){roomStep(d);return}if(q.storedBlade&&stash(q.storedBlade)){delete q.storedBlade;save()}
@@ -465,7 +473,7 @@ let next=e.route[0];if(!next)return;X=next[0]-e.x;Y=next[1]-e.y;dist=Math.hypot(
 heading(e,X,Y);let step=Math.min(dist,94*d)
 e.x+=X/dist*step;e.y+=Y/dist*step;e.walk=true;e.phase=(e.phase+step/12)%8}
 if(safe(p.x,p.y)){e.w=e.hit=0;advance(e.base-e.x,e.home-e.y);continue}
-if(e.w>0){e.w-=d;if(e.w<=0){e.hit=.18;e.wait=1;sound(88);if(clearLine(e.x,e.y,p.x,p.y)&&forward(e,p,105,53)&&p.inv<=0&&q.ward<=0){p.hurt=.19;p.inv=1;if(--p.h<=0)down()}}}
+if(e.w>0){e.w-=d;if(e.w<=0){e.hit=.18;e.wait=1;sound(88);if(clearLine(e.x,e.y,p.x,p.y)&&forward(e,p,105,53)&&p.inv<=0&&q.ward<=0){p.hurt=.19;p.inv=1;p.h=Math.max(0,p.h-100);if(!p.h)down()}}}
 else if(e.hit<=0){
 if(r<(e.warden?470:220)&&Math.abs(p.x-e.base)<(e.warden?520:270)){heading(e,dx,dy);if(r>67||!clearLine(e.x,e.y,p.x,p.y))advance(dx,dy);else if(e.wait<=0)e.w=.65}
 else advance(e.base-e.x,e.home-e.y)}
@@ -536,7 +544,7 @@ for(let x of [1260,1430,1840,2080,2240])for(let y of [320,806])scene.push(['',x,
 if(cam+960/zoom>5900)for(let [x,y] of crags)scene.push(['',x,y,'crag'])
 if(q.lantern)glow(p.x,p.y-36,135)
 for(let a of [...foes,p])if(a.x>cam-150&&a.x<cam+960/zoom+150&&a.y>cy-15&&a.y<cy+540/zoom+240)scene.push(['',a.x,a.y,'actor',a])
-surgeArt();wake();for(let a of scene.sort((a,b)=>a[2]-b[2]))if(a[4])actor(a[4],a[4]!==p);else sceneryArt(a)
+surgeArt();targetRing();wake();for(let a of scene.sort((a,b)=>a[2]-b[2]))if(a[4])actor(a[4],a[4]!==p);else sceneryArt(a)
 for(let [n,x,y,id] of [...places,...extraDoors])if((rooms[id]||id==='market')&&Math.hypot(p.x-x,p.y-y)<650){
 let X=x,Y=y+23;if(id==='market'){icon(4,X,Y-64,45)}
 if(Math.hypot(p.x-X,p.y-Y)>78){gem(X,Y,13,ink);gem(X,Y,8,id==='market'?'#ffcd53':'#f2dfb6')}
@@ -561,7 +569,7 @@ if(q[id]>Date.now())continue
 if(i!==21&&first&&Math.hypot(p.x-x,p.y-y)<155){q[id]=Date.now()+1500;continue}
 if(i!==21&&(!first||q[id])&&Math.abs(x-p.x)<730&&Math.abs(y-p.y)<580)continue
 delete q[id];let [X,Y]=!built||walkable(x,y)?[x,y]:point(snap(x,y))
-foes.push({x:X,y:Y,id,base:X,home:Y,vertical:0,phase:0,warden:i===21,boss:i===14||i===21,h:i===21?12:i===14?8:3,f:1,w:0,hit:0,flash:0,wait:0})
+foes.push({x:X,y:Y,id,base:X,home:Y,vertical:0,phase:0,warden:i===21,boss:i===14||i===21,h:i===21?1200:i===14?800:300,f:1,w:0,hit:0,flash:0,wait:0})
 }}
 const yards=[[3470,765],[5010,935]]
 function roadDistance(x,y){
@@ -768,7 +776,7 @@ if(mode==='help'){
 world();box(0,0,960,540,'#02071281');panel(166,57,628,414)
 label('Управление',480,107,28,gold)
 let pair=(a,b)=>keyName(a)+'   /   '+keyName(b)
-let rows=[['ПКМ','Идти, удерживать для движения или атаковать'],[['North','West','South','East'].map(keyName).join(' '),'Камера • также СКМ и края экрана'],[keyName('KeyA')+' → ЛКМ / '+keyName('KeyS'),'Идти с атакой   /   Остановиться'],[keyName('KeyX'),'Удар • способности подписаны на панели'],[pair('KeyF','KeyT'),'Взаимодействие   /   Лодка у Врат'],[keyName('Tab'),'Рюкзак • первые шесть ячеек быстрые'],[pair('Space','KeyC'),'Найти героя   /   Закрепить камеру'],['Shift + колесо','Масштаб • F2 открывает настройки'],['Миникарта','ЛКМ — камера, ПКМ — движение'],[pair('KeyM','KeyJ'),'Карта   /   Журнал заданий']]
+let rows=[['ПКМ / ЛКМ','ПКМ — идти, любая кнопка по врагу — атака'],[['North','West','South','East'].map(keyName).join(' '),'Камера • также СКМ и края экрана'],[keyName('KeyA')+' → ЛКМ / '+keyName('KeyS'),'Идти с атакой   /   Остановиться'],[keyName('KeyX'),'Удар • способности подписаны на панели'],[pair('KeyF','KeyT'),'Взаимодействие   /   Лодка у Врат'],[keyName('Tab'),'Рюкзак • первые шесть ячеек быстрые'],[pair('Space','KeyC'),'Найти героя   /   Закрепить камеру'],['Shift + колесо','Масштаб • F2 открывает настройки'],['Миникарта','ЛКМ — камера, ПКМ — движение'],[pair('KeyM','KeyJ'),'Карта   /   Журнал заданий']]
 rows.forEach(([a,b],i)=>{label(a,202,145+i*29,16,gold,'left');label(b,389,145+i*29,16,'#e1e6e3','left')})
 label('Нажми любую клавишу или щёлкни мышью',480,446,15,gold);return}
 if(mode==='title'){title();return}
@@ -782,9 +790,9 @@ const roomsImage=new Image(),itemsImage=new Image()
 roomsImage.src='./roomsImage-7e472c9ad0.png'
 itemsImage.src='./itemsImage-ec7a01b10b.png'
 const goods=[
-['Зелье жизни',10,'Восстанавливает 3 здоровья.'],
-['Кираса стража',40,'Увеличивает запас здоровья на 2.'],
-['Клинок зари',60,'Добавляет 1 урон к ударам и снарядам.'],
+['Зелье жизни',10,'Восстанавливает 300 здоровья.'],
+['Кираса стража',40,'Увеличивает запас здоровья на 200.'],
+['Клинок зари',60,'Добавляет 100 урона к ударам и снарядам.'],
 ['Перстень ветра',45,'Сокращает перезарядку способностей на 25%.']]
 const rooms={
 house:['Дом у колодца',0,'Отдохнуть','В очаге ещё тлеют угли. Ты восстановил силы.'],
@@ -804,7 +812,7 @@ function icon(id,x,y,h=48){if(id===5){drawHD(scaled(rift,975,5,700,508,h,Math.ro
 
 let w=itemsImage.naturalWidth/3
 drawHD(scaled(itemsImage,w*(id%3),w*Math.floor(id/3),w,w,h,h),x-h/2,y-h/2)}
-function maxHealth(){return (q.tide?.ending===1?2:0)+(q.charm?8:6)+(q.bag[16]===1?2:0)}
+function maxHealth(){return (q.tide?.ending===1?200:0)+(q.charm?800:600)+(q.bag[16]===1?200:0)}
 function rewards(){
 for(let [id,value] of [['charm',25],['boots',25],['lantern',30],['ep',60]]){
 if(q[id]&&!q.paid[id]){q.paid[id]=true;earn(value,'Задание выполнено')}}}
@@ -816,19 +824,22 @@ p.reload=0;q.lvl??=1;q.mana??=manaCap();q.xp??=0;q.points??=0;q.ranks??=[1,1,1,1
 
 room=null;drag=selected=-1;tipUntil=0;burst=null
 q.money??=0;q.bag??=[0,...Array(18).fill(null)];q.qty??=q.bag.map(a=>a==null?0:1);q.potion??=0;q.drops??=[];q.paid??={};q.opened??={}
-q.meta??=0;q.cdR??=0;shots=[];pulse=null;q.cdB??=0;q.cdN??=0;q.ward??=0;rewards()}
+q.meta??=0;q.cdR??=0;shots=[];pulse=null;q.cdB??=0;q.cdN??=0;q.ward??=0
+q.cdB=Math.min(q.cdB,cooldown(0));q.cdN=Math.min(q.cdN,cooldown(1))
+if(q.meta>0&&q.cdR<=q.meta)q.cdR=q.meta+cooldown(3)
+q.cdR=Math.min(q.cdR,q.meta+cooldown(3));rewards()}
 function hitMob(e,n){
 e.h=Math.max(0,e.h-n);e.flash=.15;if(e.rider){if(!e.h){e.w=e.charge=0;save()}return}
 
 if(!e.h){if(e.warden){q.tide.step=8;earn(36,'Хранитель пал');save();return}if(Math.random()<.38&&q.drops.length<24)q.drops.push([e.x,e.y]);q[e.id]=Date.now()+90000;earn(e.boss?36:12,e.boss?'Страж пепла повержен':'Рыцарь повержен')}}
 function ability(key){
-let rate=q.bag[18]===3?.75:1
+
 if(key==='KeyB'&&q.cdB<=0){
 if(safe(p.x,p.y)){toast('Огненная волна доступна за городом');return}
-q.cdB=8*rate;burst={x:p.x,y:p.y,age:0};sound(105,.56)
-for(let e of foes)if(Math.hypot(p.x-e.x,p.y-e.y)<190)hitMob(e,1+q.ranks[0])
+q.cdB=cooldown(0);burst={x:p.x,y:p.y,age:0};sound(105,.56)
+for(let e of foes)if(Math.hypot(p.x-e.x,p.y-e.y)<190)hitMob(e,100*(1+q.ranks[0]))
 foes=foes.filter(e=>e.h);save()}
-if(key==='KeyN'&&q.cdN<=0){q.cdN=14*rate;q.ward=3+q.ranks[1];sound(530,.7);save()}}
+if(key==='KeyN'&&q.cdN<=0){q.cdN=cooldown(1);q.ward=3+q.ranks[1];sound(530,.7);save()}}
 function bars(){
 box(16,119,107,30,'#09111de8');icon(4,35,134,25);label(q.money,57,140,17,gold,'left')
 for(let i=0;i<3;i++){
@@ -900,7 +911,7 @@ p.h=Math.min(p.h,maxHealth());selected=b;save();sound(430,.11)}
 function useSlot(i){
 let z=q.bag,id=z[i];if(id==null)return
 if(id===0){if(q.potion>0){message('Зелье восстанавливается');return}if(p.h>=maxHealth()){message('Здоровье уже полное');return}
-p.h=Math.min(maxHealth(),p.h+3);q.potion=6;if(--q.qty[i]<=0)z[i]=null;sound(680);save();return}
+p.h=Math.min(maxHealth(),p.h+300);q.potion=6;if(--q.qty[i]<=0)z[i]=null;sound(680);save();return}
 let dest=i<16?(id===5?17:15+id):z.indexOf(null)
 if(dest<0||i>=16&&dest>=16){message('Нет свободных ячеек');return}swap(i,dest)}
 function buy(i){if(i>=4)return;
@@ -1016,7 +1027,7 @@ function stopAll(cancel=true){order=null;pressR=false;movingAttack=false;ping=nu
 function command(X,Y,target=null,hunt=false,mark=true){if(duel)[X,Y]=constrainRing(X,Y);
 
 let a=room?room.actor:p
-if(mark){a.cd=0;a.dash=0}
+if(mark&&!target){a.cd=0;a.dash=0}
 let way=room?[[clamp(X,90,870),clamp(Y,282,466)]]:route(a.x,a.y,X,Y)
 order={X,Y,target,hunt,way,track:null,next:0}
 if(mark)ping={x:X,y:Y,time:t,bad:!!target}
@@ -1072,11 +1083,31 @@ function closest(x,y,r,select=false){
 let result=null
 for(let e of foes){let d=Math.hypot(e.x-x,(e.y-y-(select?46:0))*(select?.67:1))
 if(d<r&&e.h>0){r=d;result=e}}return result}
-function giveOrder(x,y,hunt=false){if(duel&&duel.h&&!hunt&&Math.hypot((x-duel.x)/74,(y-duel.y+86)/97)<1){pressR=false;command(duel.x,duel.y,duel);return}
-
-let e=room||hunt?null:closest(x,y,42,true)
-command(e?e.x:x,e?e.y:y,e,hunt)
-if(e)pressR=false}
+function pickEnemy(x,y){
+let best=null,score=Infinity
+for(let e of foes){
+if(!e.h)continue
+let h=e.rider?203:e.warden?182:e.boss?162:134,w=e.rider?86:e.boss?57:43
+let dx=(x-e.x)/w,dy=(y-e.y+h*.48)/(h*.59)
+let d=dx*dx+dy*dy
+if(d<=1&&d<score){score=d;best=e}}
+return best}
+function targetRing(){
+if(mode!=='play')return
+let hover=inView&&mouse[1]<414?pickEnemy(...toWorld(...mouse)):null
+for(let e of foes){
+let locked=e===order?.target||e===order?.track
+if(!e.h||(!locked&&e!==hover))continue
+g.save();g.strokeStyle=locked?'#ff3e32':'#ffdba0';g.lineWidth=3/zoom
+g.beginPath();g.ellipse(e.x,e.y,e.rider?88:e.boss?56:42,e.rider?28:15,0,0,2*pi);g.stroke();g.restore()}}
+function giveOrder(x,y,hunt=false,onlyTarget=false){
+let e=room?null:pickEnemy(x,y)
+if(!e&&onlyTarget)return
+if(e){
+pressR=movingAttack=false
+if(order?.target===e)return
+command(e.x,e.y,e,false)}
+else command(x,y,null,hunt)}
 function attackOrder(){
 if(!order)return
 let o=order,e=o.target||o.track
@@ -1093,7 +1124,7 @@ if(p.dash<=0&&p.reload<=0){p.cd=.61;p.reload=.85/atkSpeed();sound(258,.08)}
 o.next=q.elapsed+.27;o.way=route(p.x,p.y,e.x,e.y)
 if(!o.way.length&&o.hunt){o.track=null;o.way=route(p.x,p.y,o.X,o.Y)}}}
 function atkSpeed(){return 1+(q.lvl-1)*.025}
-function damage(){return (q.bag[17]===5?5:q.bag[17]?2:1)+(q.meta>0?1:0)+Math.floor((q.lvl-1)/5)}
+function damage(){return (q.bag[17]===5?500:q.bag[17]?200:100)+(q.meta>0?100:0)+100*Math.floor((q.lvl-1)/5)}
 function heroHit(e){
 let dx=e.x-p.x,dy=e.y-p.y,l=C(p.angle)*dx+S(p.angle)*dy
 return l>=-5&&l<=128&&Math.abs(S(p.angle)*dx-C(p.angle)*dy)<60&&clearLine(p.x,p.y,e.x,e.y)}
@@ -1101,7 +1132,7 @@ function down(){
 dead=1.48;stopAll();shots=[];p.inv=2;sound(64,1)}
 function rebirth(){if(duel)endDuel(false);
 
-dead=0;p.x=1660;p.y=520;q.meta=0;p.h=maxHealth();p.inv=2;centerCamera(true);toast('Костёр вернул тебя к жизни');save()}
+dead=0;p.x=1660;p.y=520;q.cdR=Math.max(0,q.cdR-q.meta);q.meta=0;p.h=maxHealth();p.inv=2;centerCamera(true);toast('Костёр вернул тебя к жизни');save()}
 
 const mini=[10,432,202,92]
 let fogCanvas=null,miniStatic=null,fogAt=-1
@@ -1149,7 +1180,7 @@ g.restore();rim(l,u,w,h)}
 
 const sigils=new Image()
 sigils.src='./sigils-40f4907244.png'
-const spells=['Волна огня','Ледяной барьер','Рывок','Метаморфоза'],fees=[25,30,10,50]
+const spells=['Волна огня','Ледяной барьер','Рывок','Метаморфоза'],fees=[35,40,15,60]
 let hint=null
 function rune(i,x,y,w){let z=sigils.naturalWidth/3;drawHD(scaled(sigils,z*(i%3),z*Math.floor(i/3),z,z,w,w),x,y)}
 function xpGoal(){return 60+20*q.lvl}
@@ -1159,6 +1190,9 @@ function gain(n){
 q.xp+=n
 while(q.xp>=xpGoal()){q.xp-=xpGoal();q.lvl++;q.mana=manaCap();q.points=Math.min(12-q.ranks.reduce((a,b)=>a+b-1,0),q.points+1);toast('Уровень '+q.lvl+'   ·   Улучши способность');sound(780,.5)}}
 function study(i){if(q.points&&q.ranks[i]<4){q.points--;q.ranks[i]++;save();sound(440)}}
+function cooldown(i){
+let seconds=[5,10,1.8-.25*q.ranks[2],2][i]
+return seconds*(q.bag[18]===3?.75:1)}
 function cds(){return [q.cdB,q.cdN,Math.max(0,p.roll),q.cdR]}
 function spell(i,mouseCast=false){
 if(p.cd>0||cds()[i]>0||dead||room)return
@@ -1168,10 +1202,10 @@ q.mana-=fees[i]
 if(i===2){
 let [X,Y]=toWorld(...mouse)
 if(!mouseCast&&inView&&mouse[1]<414)face(p,X-p.x,Y-p.y)
-stopAll();p.roll=2.2-.3*q.ranks[2];p.dash=.15+q.ranks[2]*.02;p.inv=.34;sound(120)}
+stopAll();p.roll=cooldown(2);p.dash=.15+q.ranks[2]*.02;p.inv=.34;sound(120)}
 else if(i===3)morph()
 else ability(i?'KeyN':'KeyB')}
-function spellText(i){return [1+q.ranks[0]+' урона врагам в радиусе 190.',(3+q.ranks[1])+' сек. полной защиты от урона.','Рывок к курсору. Уровень увеличивает дальность.','Полёт и дальняя атака на '+(13+2*q.ranks[3])+' сек.'][i]}
+function spellText(i){return [100*(1+q.ranks[0])+' урона врагам в радиусе 190.',(3+q.ranks[1])+' сек. полной защиты от урона.','Рывок к курсору. Уровень увеличивает дальность.','Полёт и дальняя атака на '+(13+2*q.ranks[3])+' сек.'][i]}
 function hitBox(x,y,w,h){return mouse[0]>=x&&mouse[0]<x+w&&mouse[1]>=y&&mouse[1]<y+h}
 function btn(x,y,w,h,name){
 box(x,y,w,h,hitBox(x,y,w,h)?'#593932':'#121b27ed');rim(x,y,w,h);g.font='14px Georgia';g.textAlign='center';g.fillStyle='#f3d9aa';g.fillText(name,x+w/2,y+h*.68,w-6)}
@@ -1223,18 +1257,18 @@ livingPortrait()
 if(hitBox(222,420,198,116))hint=['Уровень '+q.lvl+'   ·   '+q.xp+' / '+xpGoal()+' XP','Сила даёт здоровье, интеллект — запас маны.','Ловкость ускоряет атаки и передвижение.']
 for(let i=0;i<4;i++){
 let X=435+i*63,Y=423
-rune(i+2,X,Y,50);cdMask(X,Y,50,cds()[i],[8,14,2.2,24][i]);rim(X,Y,50,50)
+rune(i+2,X,Y,50);cdMask(X,Y,50,cds()[i],cooldown(i)+(i===3&&q.meta>0?13+2*q.ranks[3]:0));rim(X,Y,50,50)
 keyBadge('Key'+'QWER'[i],X,Y,50)
 box(X+29,Y+34,21,16,ink);label(fees[i],X+39,Y+47,13,'#92dfff')
 for(let j=0;j<4;j++)box(X+2+j*12,475,10,3,q.ranks[i]>j?gold:'#544a3b')
 if(q.points&&q.ranks[i]<4)btn(X+13,395,25,20,'+')
-if(hitBox(X,421,50,57))hint=[spells[i]+'   ·   Ур. '+q.ranks[i],spellText(i),fees[i]+' маны   ·   '+(cds()[i]>0?Math.ceil(cds()[i])+' сек.':'Готово')]}
+if(hitBox(X,421,50,57))hint=[spells[i]+'   ·   Ур. '+q.ranks[i],spellText(i),fees[i]+' маны  ·  КД '+Number(cooldown(i).toFixed(2))+' с'+(i===3?' после формы':'')]}
 bar(434,484,242,20,p.h/maxHealth(),'#9e2235',p.h+' / '+maxHealth()+'  HP')
-bar(434,508,242,20,q.mana/manaCap(),'#195c9c',Math.floor(q.mana)+' / '+manaCap()+'  MP')
+bar(434,508,242,20,q.mana/manaCap(),'#195c9c',Math.floor(q.mana)+' / '+manaCap()+'  MP    +1,2/с')
 quickHud()
 icon(4,848,439,31);label(q.money,884,445,20,gold,'left')
 if(!duel)btn(833,461,115,30,'Лавка');btn(833,500,115,30,keyName('Tab')+'  Рюкзак')
-let buffs=[dead?'Возрождение…':q.meta>0?'Мета '+Math.ceil(q.meta)+' с':'',q.ward>0?'Щит '+Math.ceil(q.ward)+' с':'',p.inv>0?'Неуязвимость':'',p.h<=2?'Мало здоровья':''].filter(Boolean).join('   ·   ')
+let buffs=[dead?'Возрождение…':q.meta>0?'Мета '+Math.ceil(q.meta)+' с':'',q.ward>0?'Щит '+Math.ceil(q.ward)+' с':'',p.inv>0?'Неуязвимость':'',p.h<=200?'Мало здоровья':''].filter(Boolean).join('   ·   ')
 if(buffs){box(78,383,338,26,'#090e19e6');label(buffs,247,401,13,'#ffa999')}
 if(!dead&&(near||timer>0||movingAttack)){box(272,353,416,30,'#080f19eb');label(movingAttack?'ЛКМ   ·   Идти с атакой':timer>0?notice:keyName('KeyF')+'    ◆    '+(rooms[near[3]]?'Войти · ':near[3]==='market'?'Магазин · ':'')+near[0],480,374,16)}
 hoverTip()}
@@ -1542,7 +1576,7 @@ label('Т Е Р Р О Р Б Л Е Й Д',320,431,12,'#fcf4da')
 let vals=[['Урон',(big?'':'2×')+damage()],['Броня',q.bag[16]?2:0],['Атак/с',(atkSpeed()/.85).toFixed(2)],['Скор.',stride()],['Дальн.',big?438:91]]
 vals.forEach(([a,b],i)=>{label(a,326,449+i*15,12,'#c7c7c9','left');label(b,409,449+i*15,13,i?'#f7f3e9':'#7ae8fd','right')})
 box(226,512,189,22,'#040813d9')
-;[maxHealth()+' СИЛ',q.lvl+9+' ЛОВ',manaCap()/10+' ИНТ'].forEach((a,i)=>label(a,267+i*57,526,12,['#ff967c','#b2df83','#80d7ff'][i]))
+;[maxHealth()/100+' СИЛ',q.lvl+9+' ЛОВ',manaCap()/10+' ИНТ'].forEach((a,i)=>label(a,267+i*57,526,12,['#ff967c','#b2df83','#80d7ff'][i]))
 dot(236,521,10,ink);label(q.lvl,236,526,13,gold)
 bar(226,530,189,5,q.xp/xpGoal(),'#d89d39')}
 
@@ -1629,21 +1663,21 @@ else if(id!==bowls[a.fires])speak('Влажный фитиль не загора
 else if(++a.fires===3){pay(7,55);populate();speak('Три огня отражаются в море. Под аркой на северо-востоке скрежещут цепи. Хранитель вышел на берег.')}
 else speak(a.fires===1?'Над водой вспыхнул первый огонь. Ищи Чашу ветра на севере.':'Ветер подхватил искру. Последняя чаша на юго-востоке.')}
 if(id==='hush'){
-if(k===8){say(n,'В бронзе слышны голоса команды. Один удар отпустит их. Если сохранить эхо, оно будет вести корабли в тумане.',['Отпустить команду   ·   +2 здоровья','Оставить эхо   ·   +30 маны']);dialog.tide=true}
+if(k===8){say(n,'В бронзе слышны голоса команды. Один удар отпустит их. Если сохранить эхо, оно будет вести корабли в тумане.',['Отпустить команду   ·   +200 здоровья','Оставить эхо   ·   +30 маны']);dialog.tide=true}
 else speak(k===9?tideGoal()+'.':k===7?'Хранитель держит язык колокола. Победи его у арки.':'На арке три пустых гнезда. Под ними выбиты волна, перо и уголь.')}
 save()}
 function tideFinish(choice){
 if(q.tide.step!==8)return
 Object.assign(q.tide,{step:9,ending:choice,track:false})
 earn(80,'Немой звон завершён');p.h=maxHealth();q.mana=manaCap();save()
-say('Солёный предел',choice===1?'Семь чаек поднялись над аркой. Веста поставила на подоконник две чашки. Твоё здоровье увеличено на 2.':'Голоса вплелись в прибой. Сквозь туман идёт первая лодка, а на носу стоит Яр. Твой запас маны вырос на 30.')}
+say('Солёный предел',choice===1?'Семь чаек поднялись над аркой. Веста поставила на подоконник две чашки. Твоё здоровье увеличено на 200.':'Голоса вплелись в прибой. Сквозь туман идёт первая лодка, а на носу стоит Яр. Твой запас маны вырос на 30.')}
 function surge(e,d,r){
 if(e.pool){
 let z=e.pool;z.left-=d
 if(z.left<=0&&!z.struck){
 z.struck=true;sound(74,.28)
 if(Math.hypot(p.x-z.x,p.y-z.y)<100&&p.inv<=0&&q.ward<=0&&!dead){
-p.hurt=.19;p.inv=1;p.h=Math.max(0,p.h-2);if(!p.h)down()}}
+p.hurt=.19;p.inv=1;p.h=Math.max(0,p.h-200);if(!p.h)down()}}
 if(z.left<-.36)e.pool=null
 }else if(r<480&&q.elapsed>=(e.nextSurge||0)){
 e.pool={x:p.x,y:p.y,left:1.55};e.nextSurge=q.elapsed+5.4}}
@@ -1703,12 +1737,12 @@ box(x+118,y+8,220,23,'#060d18ec');label(keyName('KeyT')+'   ·   Перепра�
 function gateTalk(){
 if(!q.ep){say('Врата последней клятвы',q.end?'Поговори с Мартой в Вельграде, чтобы завершить историю и открыть Врата.':'Врата запечатаны. Заверши историю «Пепельный звон» и вернись к Марте.');return}
 if(q.knightWon){say('Врата последней клятвы','Всадник повержен. Теперь по ту сторону слышен только ветер.');return}
-say('Всадник без головы','1000 HP   ·   8 урона за удар. Выйти можно только после победы или смерти. Награда — Клинок клятвы (+4 к урону).',['Переступить порог','Остаться в долине']);dialog.gate=true}
+say('Всадник без головы','100 000 HP   ·   800 урона за удар. Выйти можно только после победы или смерти. Награда — Клинок клятвы (+400 к урону).',['Переступить порог','Остаться в долине']);dialog.gate=true}
 function enterDuel(saved){
 if(duel||!q.ep||q.knightWon)return
 stopAll();near=null;mode='play';keys={};shots=[];sparks=[];burst=pulse=null;motes=[];timer=0
 reserveFoes=foes
-duel=saved||{rider:true,x:AX+135,y:AY-35,h:1000,view:pi,angle:pi,walk:false,phase:0,w:0,hit:0,wait:.48,flash:0,charge:0,struck:false,round:0}
+duel=saved||{rider:true,x:AX+135,y:AY-35,h:100000,view:pi,angle:pi,walk:false,phase:0,w:0,hit:0,wait:.48,flash:0,charge:0,struck:false,round:0}
 foes=duel.h?[duel]:[]
 if(!saved){p.x=AX-150;p.y=AY+65;p.angle=p.view=0}
 else {p.x=saved.px;p.y=saved.py}
@@ -1719,18 +1753,18 @@ cam=panX=AX-480/zoom
 cy=panY=AY-268/zoom+clamp((p.y-AY)*.68,-220,220)}
 function endDuel(win){
 stopAll();duel=null;delete q.duel;foes=reserveFoes;reserveFoes=[];shots=[];motes=[];sparks=[];pulse=burst=null
-q.meta=q.ward=0;zoom=zoomGoal=.83;tracking=q.follow??false;keys={};near=null;fogAt=-1
+q.cdR=Math.max(0,q.cdR-q.meta);q.meta=q.ward=0;zoom=zoomGoal=.83;tracking=q.follow??false;keys={};near=null;fogAt=-1
 if(win){
 p.x=580;p.y=1610;p.inv=2;q.knightWon=true
 let prev=q.bag[17]
 if(prev!=null&&!stash(prev))q.storedBlade=prev
 q.bag[17]=5;q.qty[17]=1;centerCamera(true);save()
-say('Клятва исполнена','Всадник рассыпался в пепел. Клинок клятвы экипирован и даёт +4 к урону каждого удара и снаряда.'+(prev!=null?(q.storedBlade?' Предыдущий клинок зарезервирован до освобождения ячейки.':' Прежний клинок в рюкзаке.'):''))
+say('Клятва исполнена','Всадник рассыпался в пепел. Клинок клятвы экипирован и даёт +400 к урону каждого удара и снаряда.'+(prev!=null?(q.storedBlade?' Предыдущий клинок зарезервирован до освобождения ячейки.':' Прежний клинок в рюкзаке.'):''))
 sound(590,.8)}}
 function riderDamage(e){
 if(e.struck||p.inv>0||q.ward>0||dead)return
-e.struck=true;p.hurt=.19;p.inv=1;p.h=Math.max(0,p.h-8);sound(72,.3)
-toast('−8 HP')
+e.struck=true;p.hurt=.19;p.inv=1;p.h=Math.max(0,p.h-800);sound(72,.3)
+toast('−800 HP')
 if(!p.h)down()
 save()}
 function duelTick(d){
@@ -1749,14 +1783,14 @@ e.w-=d
 if(e.w<=0){
 sound(120,.18)
 if(e.rush)e.charge=e.distance
-else{e.hit=.28;e.wait=e.h<400?1.15:1.65
+else{e.hit=.28;e.wait=e.h<40000?1.15:1.65
 if(r<=146&&x*C(e.angle)+y*S(e.angle)>=r*.18)riderDamage(e)}}}
 else if(e.hit<=0){
 e.angle=Math.atan2(y,x);turn(e,d)
 if(e.wait<=0&&(r<112||r>205)){
 e.rush=r>205;e.distance=Math.min(560,r+85);e.w=e.rush?1.32:1.02;e.struck=false;e.round++;sound(185,.16)}
 else if(r>78){
-let dist=Math.min(r-78,(e.h<400?191:156)*d)
+let dist=Math.min(r-78,(e.h<40000?191:156)*d)
 e.x+=x/r*dist;e.y+=y/r*dist;e.walk=true;e.phase+=dist/15}}
 if((sw+=d)>1){sw=0;save()}}
 function drawSteed(e){
@@ -1801,7 +1835,7 @@ g.beginPath()
 if(e.rush)g.rect(0,-61,e.distance,122)
 else{g.moveTo(0,0);g.arc(0,0,146,-1.39,1.39);g.closePath()}
 g.fill();g.stroke();g.restore()}
-markerPing();wake();aura()
+markerPing();targetRing();wake();aura()
 if(p.y<e.y)actor(p,false)
 drawSteed(e)
 if(p.y>=e.y)actor(p,false)
@@ -1810,16 +1844,16 @@ g.restore()
 if(mode==='play'){hud()
 box(180,7,600,56,'#060b15ed');rim(180,7,600,56)
 label('ВСАДНИК БЕЗ ГОЛОВЫ',480,29,18,'#ffdfaf')
-bar(200,36,560,20,e.h/1000,'#9b2135',e.h+' / 1000')
+bar(200,36,560,20,e.h/100000,'#9b2135',e.h+' / 100000')
 if(e.w>0)label(e.rush?'Рывок   ·   Уйди с линии':'Замах   ·   Уйди из сектора',480,84,17,'#ffc397')
 if(!e.h)label('Клятва исполнена',480,180,27,gold)}}
 function ringMini(){
 box(10,422,202,110,'#090f18');dot(64,477,47,'#24404a')
 for(let a of [p,duel])dot(64+(a.x-AX)*.133,477+(a.y-AY)*.133,4,a===p?'#69ff94':'#ff5164')
-label('Врата',161,454,16,gold);label('Удар  8 HP',161,480,14,'#ff9887');label('Выход закрыт',161,507,13,'#c7d2d7')}
+label('Врата',161,454,16,gold);label('Удар  800 HP',161,480,14,'#ff9887');label('Выход закрыт',161,507,13,'#c7d2d7')}
 
 
-goods[5]=['Клинок клятвы',0,'+4 к урону'];rarity[5]='Легендарное';rarityInk[5]='#ffc354'
+goods[5]=['Клинок клятвы',0,'+400 к урону'];rarity[5]='Легендарное';rarityInk[5]='#ffc354'
 function loop(now){let d=Math.min(.05,(now-last)/1000);last=now;t+=d;if(mode==='play')update(d);frame();requestAnimationFrame(loop)}
 let last=performance.now()
 const loader=document.getElementById('loader')
