@@ -54,7 +54,7 @@ sellers.src='./sellers-947d36b2fa.png'
 let shots=[],pulse=null,ground,cache=new Map()
 function drawHD(b,x,y){g.drawImage(b,x,y,b.logicalW,b.logicalH)}
 function scaled(img,x,y,w,h,W,H){
-let key=[img===atlas?1:img===houses?2:img===melee?3:img===demon?4:img===diagonal?6:img===ascended?7:img===sigils?8:img===itemsImage?9:img===stone?10:5,x,y,w,h,W,H].join()
+let key=[img===atlas?1:img===houses?2:img===melee?3:img===demon?4:img===diagonal?6:img===ascended?7:img===sigils?8:img===itemsImage?9:img===stone?10:img===visages?11:img===flight?12:5,x,y,w,h,W,H].join()
 if(!cache.has(key)){
 let b=document.createElement('canvas'),ratio=c.width>970?2:1;b.width=Math.round(W*ratio);b.height=Math.round(H*ratio);b.logicalW=W;b.logicalH=H
 let h2=b.getContext('2d');h2.imageSmoothingQuality='high';h2.drawImage(img,x,y,w,h,0,0,b.width,b.height);cache.set(key,b)}
@@ -83,7 +83,9 @@ let dir=bearing(a),v=dir===2?1:dir===6?-1:0,att=a.cd>0,age=.61-a.cd,k=Math.floor
 let j=0,cell,scale
 let hurt=a.hurt>0&&!room&&a.h<maxHealth()&&!att
 let back=dir>4,diag=dir%2
-if(big&&(dead||hurt||diag)){
+if(!dead&&!(hurt&&big))wingPair(a,dir,big,false)
+if(big&&!dead&&!hurt){flyBody(a,dir,age);wingPair(a,dir,true,true)}
+else if(big&&(dead||hurt)){
 let j=dead?(dead>1.17?6:dead>.81?7:8):hurt?6:3*back+(att&&age>.1&&age<.47?2:+(S(t*(a.walk?9:4))>0))
 let [img,X,Y]=extraFrame(true,j)
 g.save();if(dead)g.globalAlpha=Math.min(1,dead*3)
@@ -128,11 +130,11 @@ g.restore()}
 function ripple(x,y){pulse={x,y,age:0};sound(92,.63)}
 function morph(){
 if(q.cdR>0||p.cd>0||room)return
-q.meta=13+q.ranks[3]*2;q.cdR=q.bag[18]===3?18:24;ripple(p.x,p.y);save()}
+q.meta=13+q.ranks[3]*2;if(Math.abs((p.x-cam)*zoom-480)<32&&Math.abs((p.y-cy)*zoom-230)<35)centerCamera();q.cdR=q.bag[18]===3?18:24;ripple(p.x,p.y);save()}
 function castBolt(){
 let dx=C(p.angle),dy=S(p.angle)
 let dir=bearing(p),sign=[3,4,5].includes(dir)?-1:1
-let ox=sign*[117,106,0,106,117,112,0,112][dir],oy=[-74,-42,-51,-42,-74,-100,-124,-100][dir]
+let ox=sign*[55,44,0,44,55,56,0,56][dir],oy=[-89,-87,-81,-87,-89,-89,-91,-89][dir]
 let target=order?.target||order?.track
 let span=target?Math.min(390,Math.max(32,Math.hypot(target.x-p.x,target.y-p.y)-42)):310
 shots.push({x:p.x,y:p.y,dx,dy,ox,oy,span,travel:0,power:damage()})
@@ -432,7 +434,7 @@ input('Click')}
 for(let ev of ['keydown','pointerdown'])addEventListener(ev,()=>{if(!ac&&window.AudioContext)ac=new AudioContext()},true)
 function visible(id){return !(q[id]&&(id.startsWith('flower')||id==='book'))}
 function clamp(x,a,b){return Math.max(a,Math.min(x,b))}
-function update(d){if(dead){dead-=d;if(dead<=0)rebirth();return}p.hurt=(p.hurt||0)-d;p.reload-=d;q.potion=Math.max(0,q.potion-d);q.mana=Math.min(manaCap(),q.mana+d*2.7);if(pressR&&(room||mouse[1]<414)&&t>repeatAt){repeatAt=t+.14;command(...toWorld(...mouse),null,false,false)}q.elapsed+=d;timeOfDay();
+function update(d){beat=(beat+d*(q.meta>0?(p.walk?6.6:4.7):(p.walk?5.4:3.2)))%(pi*2);if(dead){dead-=d;if(dead<=0)rebirth();return}p.hurt=(p.hurt||0)-d;p.reload-=d;q.potion=Math.max(0,q.potion-d);q.mana=Math.min(manaCap(),q.mana+d*2.7);if(pressR&&(room||mouse[1]<414)&&t>repeatAt){repeatAt=t+.14;command(...toWorld(...mouse),null,false,false)}q.elapsed+=d;timeOfDay();
 for(let k of ['cdB','cdN','ward'])q[k]=Math.max(0,q[k]-d)
 if(burst&&(burst.age+=d)>.53)burst=null
 if(room){roomStep(d);return}
@@ -763,7 +765,7 @@ box(49,y,862,71,'#111e29dc');line(48,y,911,y,'#67583f');art(i,100,y+65,60)
 label(name,156,y+43,21,gold,'left');label(task,392,y+43,17,'#e4e6df','left');label(done?'✓ Завершено':'◆',880,y+43,16,done?'#92dbb1':gold,'right')})}
 
 function frame(){if(resizePending){fitGame();resizePending=false}
-if(!bladeFace.naturalWidth||!wingFace.naturalWidth||!sigils.naturalWidth||!diagonal.naturalWidth||!ascended.naturalWidth||!itemsImage.naturalWidth||!roomsImage.naturalWidth||!melee.naturalWidth||!demon.naturalWidth||!sellers.naturalWidth||!cast.naturalWidth||!lake.naturalWidth||!atlas.naturalWidth||!stone.naturalWidth||!nature.naturalWidth)return;if(!portraits.naturalWidth||!panorama.naturalWidth||!houses.naturalWidth)return
+if(!visages.naturalWidth||!flight.naturalWidth||!sigils.naturalWidth||!diagonal.naturalWidth||!ascended.naturalWidth||!itemsImage.naturalWidth||!roomsImage.naturalWidth||!melee.naturalWidth||!demon.naturalWidth||!sellers.naturalWidth||!cast.naturalWidth||!lake.naturalWidth||!atlas.naturalWidth||!stone.naturalWidth||!nature.naturalWidth)return;if(!portraits.naturalWidth||!panorama.naturalWidth||!houses.naturalWidth)return
 if(mode==='settings'){configUI();return}
 if(mode==='help'){
 world();box(0,0,960,540,'#02071281');panel(166,57,628,414)
@@ -1034,7 +1036,7 @@ for(let j=0;j<4;j++){g.rotate(pi/2);let z=28-17*u;poly(color,z,0,z+12,-7,z+12,7)
 
 let mid=null,inView=false,cameraSpeed=620,zoomGoal=.83,panX=0,panY=0,tracking=true
 function centerCamera(snap=false){
-panX=p.x-480/zoom;panY=p.y-230/zoom
+panX=p.x-480/zoom;panY=p.y-(q.meta>0?Math.min(330,45+254*zoom):230)/zoom
 if(snap){cam=panX;cy=panY;bounds()}}
 function bounds(){
 panX=clamp(panX,0,6000-960/zoom);panY=clamp(panY,-165,Math.max(1920-540/zoom,1740-390/zoom))
@@ -1403,20 +1405,81 @@ line(X,Y,X-b.dx*8,Y-b.dy*8,'#ff250e99',1+u*4)
 dot(X+w,Y+w,1.8,'#ff6735')
 if(!i){light(X,Y,44,'#ff1810');dot(X,Y,8,'#ff4a26');dot(X,Y,4,'#ffe9c3')}}
 g.restore()}
-const bladeFace=new Image(),wingFace=new Image()
-bladeFace.src='./bladeFace-e3d2da7e6f.png'
-wingFace.src='./wingFace-1eb001c1d7.png'
-function livingPortrait(){
-let big=q.meta>0,j=Math.floor(t*12)%70
-if(j>35)j=70-j
+const visages=new Image(),flight=new Image()
+visages.src='./visages-9417dc97a3.png'
+flight.src='./flight-20813b9b1d.png'
+let beat=0
+function wingPair(a,dir,big,front){
+let side=dir===0||dir===4,diag=dir%2,rear=dir>=5
+let attack=a.cd>0?S(pi*(.61-a.cd)/.61):0
+let open=big&&pulse?1-Math.pow(1-clamp(pulse.age/.42,0,1),3):1
+for(let wing of [1,-1]){
+let near=wing<0
+if(front!==Boolean(big&&(rear&&!diag||(diag&&rear||side)&&near)))continue
+let phase=beat+(near?0:.1),lift=S(phase),lag=S(phase-.76)
+let size=big?(.45+.55*open):.49+.08*attack
 g.save()
-g.drawImage(big?wingFace:bladeFace,j%6*112+1,Math.floor(j/6)*118+1,110,116,225,426,102,108)
+g.translate(side?-10:diag?(near?-17:4):wing*(big?16:10),big?-143-5*S(beat-.9):-79+S(t*3))
+let projection=side?(near?-.96:-.68):diag?(near?-1:.58):wing
+g.scale(projection*size,size)
+if(side&&!near){g.translate(0,-23);g.globalAlpha=.73}
+let spread=big?.88+.12*C(phase)+attack*.08:.6+.2*C(phase)+attack*.37
+let X=53*spread,Y=-33-18*lift-attack*10
+let tips=[]
+for(let i=0;i<5;i++){
+let f=i/4,sweep=S(phase-.6-f*.45)
+tips.push([(162-106*f)*spread+12*C(phase-f),Y-9+f*130-sweep*(big?34:32)+(!big?f*14:0)])}
+tips.push([0,24])
+function bone(x,y,u,v,bend,w){
+let cx=(x+u)*.5+bend,cy=(y+v)*.5-10,dx=u-x,dy=v-y,len=Math.hypot(dx,dy)||1,nx=dy/len*w,ny=-dx/len*w
+g.beginPath();g.moveTo(x-nx,y-ny);g.quadraticCurveTo(cx-nx,cy-ny,u,v);g.quadraticCurveTo(cx+nx,cy+ny,x+nx,y+ny);g.closePath();g.fillStyle='#160f1d';g.fill()
+g.lineWidth=.9;g.strokeStyle='#985259';g.stroke()
+g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(cx,cy,u,v);g.strokeStyle='#5e3842';g.lineWidth=w*.65;g.stroke()
+g.beginPath();g.moveTo(x+nx*.65,y+ny*.65);g.quadraticCurveTo(cx+nx*.4,cy+ny*.4,u,v);g.strokeStyle='#cca090';g.lineWidth=.7;g.stroke()}
+if(big){
+for(let i=0;i<5;i++){
+let [x,y]=tips[i],[u,v]=tips[i+1],cx=(x+u)*.42,cy=(y+v)*.5-24+lag*8
+let grad=g.createLinearGradient(X,Y,x,y)
+grad.addColorStop(0,'#1b111e');grad.addColorStop(.42,'#672433');grad.addColorStop(.8,'#3b1725');grad.addColorStop(1,'#140f19')
+g.beginPath();g.moveTo(X,Y);g.lineTo(x,y);g.quadraticCurveTo(cx,cy,u,v);g.closePath();g.fillStyle=grad;g.fill()
+for(let j=1;j<=10;j++){
+let f=j/11,z=1-f,ex=x*z*z+2*f*z*cx+u*f*f,ey=y*z*z+2*f*z*cy+v*f*f
+g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo((ex+X)/2+lag*3,(ey+Y)/2+5,ex,ey);g.strokeStyle=j%2?'#10091648':'#ff343424';g.lineWidth=j%2?2:1;g.stroke();if(j%3===1){let px=X+(ex-X)*.69,py=Y+(ey-Y)*.69;line(px,py,px+6,py+7,"#ff714a33",.8)}}}
+for(let i=4;i>=0;i--){let [x,y]=tips[i];bone(X,Y,x,y,i*2,5-i*.45)}
+}else{
+for(let i=4;i>=0;i--){
+let x=(147-i*11)*spread+12*lag,y=-110+i*44-lift*25-lag*28
+let dx=16+i*3,dy=25+i*4
+let grad=g.createLinearGradient(0,0,x,y)
+grad.addColorStop(0,'#180f18');grad.addColorStop(.6,'#482738');grad.addColorStop(1,'#aa4b48')
+g.beginPath();g.moveTo(0,22);g.quadraticCurveTo(x-dx-20,y-12,x,y);g.quadraticCurveTo(x-dx*.4,y+dy,0,22);g.fillStyle=grad;g.fill();g.strokeStyle='#150e19';g.lineWidth=3;g.stroke()
+bone(0,16,x,y,-4,7)
+line(x*.78,y*.78,x,y,'#ff815e',1.8)}}
+bone(0,8,X,Y,-9,10);bone(X,Y,X+25,Y-26-lag*8,6,6)
+bone(X,Y,X-10,Y-29,3,5)
+line(0,7,X,Y,'#fc392987',2);light(X,Y,23,'#ff261445')
+g.restore()}}
+function flyBody(a,dir,age){
+let i=[2,1,0,1,2,3,4,3][dir],cast=a.cd>0&&age>.08&&age<.41
+let x=[228,613,985,1360,1752][i],y=cast?397:0
+let texture=scaled(flight,x-150,y,330,396,165,198)
+let bob=9+5*S(beat-.9)
+drawHero(texture,-75,-193-bob)}
+
+
+function livingPortrait(){
+let big=q.meta>0
+g.save()
+g.beginPath();g.rect(225,426,102,108);g.clip()
+let bob=1.6*S(t*2.7),d=p.hurt>0?S(72*t)*2:0
+g.drawImage(scaled(visages,big?891:2,2,881,882,110,110),221+d,425+bob,110,110)
+for(let i=0;i<11;i++){let u=(t*.42+i*.377)%1;dot(229+((i*37)%86)+S(i+t*2)*4,535-104*u,.8,'#ffb95db0')}
 let fade=g.createLinearGradient(298,0,390,0)
 fade.addColorStop(0,'#03071200');fade.addColorStop(.34,'#040813cf');fade.addColorStop(1,'#030811')
 box(298,426,118,108,fade)
 g.globalCompositeOperation='lighter'
 let power=p.cd>0?S(pi*p.cd/.61):0
-light(big?293:273,big?468:492,12+power*15+S(t*4)*3,'#ff310b95')
+light((big?295:282)+d,(big?466:473)+bob,10+power*15+S(t*4)*4,'#ff310bd9')
 if(p.hurt>0||pulse)box(225,426,102,108,p.hurt>0?'#ff16154b':'rgba(162,76,238,'+Math.max(0,.52-pulse.age)+')')
 g.restore()
 if(dead)box(225,426,102,108,'#070d18ac')
@@ -1433,6 +1496,6 @@ bar(226,530,189,5,q.xp/xpGoal(),'#d89d39')}
 function loop(now){let d=Math.min(.05,(now-last)/1000);last=now;t+=d;if(mode==='play')update(d);frame();requestAnimationFrame(loop)}
 let last=performance.now()
 const loader=document.getElementById('loader')
-const resources=[nature,atlas,stone,melee,demon,sellers,cast,lake,panorama,houses,portraits,roomsImage,itemsImage,sigils,diagonal,ascended,bladeFace,wingFace]
+const resources=[nature,atlas,stone,melee,demon,sellers,cast,lake,panorama,houses,portraits,roomsImage,itemsImage,sigils,diagonal,ascended,visages,flight]
 let loaded=0
 Promise.all(resources.map(im=>im.decode().then(()=>{loader.textContent='Загрузка долины · '+(++loaded)+' / '+resources.length}))).then(()=>{loader.remove();last=performance.now();requestAnimationFrame(loop)}).catch(()=>{loader.textContent='Ошибка загрузки. Обновите страницу.'})
