@@ -5,7 +5,23 @@ function dot(x,y,r,k){g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill()}
 function poly(k,...a){g.fillStyle=k;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.fill()}
 function line(x,y,X,Y,k,w=1){g.strokeStyle=k;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
 function label(s,x,y,n,k=gold,a='center'){g.font=n+'px Valley,serif';g.textAlign=a;g.fillStyle=k;g.fillText(s,x,y)}
-function light(x,y,r,k){let l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,k);l.addColorStop(1,'transparent');dot(x,y,r,l)}
+const falloffs=new Map()
+let footShade=null,panelArt=null,torchShade=null
+function light(x,y,r,k){
+if(r<=0)return
+if(k[0]!=='#'){
+let shade=g.createRadialGradient(x,y,0,x,y,r);shade.addColorStop(0,k);shade.addColorStop(1,'transparent');dot(x,y,r,shade);return}
+let glow=falloffs.get(k)
+if(!glow){
+let d=144
+glow=document.createElement('canvas');glow.width=glow.height=d
+let ctx=glow.getContext('2d'),shade=ctx.createRadialGradient(72,72,0,72,72,72)
+shade.addColorStop(0,k);shade.addColorStop(1,'transparent')
+ctx.fillStyle=shade;ctx.fillRect(0,0,d,d)
+if(falloffs.size>=96)falloffs.delete(falloffs.keys().next().value)
+falloffs.set(k,glow)}
+g.drawImage(glow,x-r,y-r,2*r,2*r)}
+
 let seed=82;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 let bg=document.createElement('canvas');bg.width=1560;bg.height=540;
 function scenery(g){
@@ -38,12 +54,21 @@ const rects=[[26,6,268,337],[378,0,320,343],[790,5,212,339],[1127,5,286,340],[60
 rects.push([80,0,470,623],[720,10,460,609],[10,630,610,619],[650,626,560,617]);function art(i,x,y,h,f=1,w=0){
 let [a,b,c,d]=rects[i];w=w||Math.round(h*c/d)
 g.save();g.translate(Math.round(x),Math.round(y));g.scale(f,1)
-g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+g.imageSmoothingEnabled=true
 drawHD(scaled(i>=12?nature:atlas,a,b,c,d,w,h),Math.round(-w/2),-h);g.restore()}
-function shadow(x,y,r){g.save();g.translate(x,y);g.scale(1,.24);light(0,0,r,'#00020aff');light(0,0,r*.87,'#000212fa');g.restore()}
+function shadow(x,y,r){
+if(!footShade){
+footShade=document.createElement('canvas');footShade.width=256;footShade.height=80
+let prev=g;g=footShade.getContext('2d')
+g.translate(128,40);g.scale(1,.3125);light(0,0,128,'#00020aff');light(0,0,111,'#000212fa');g=prev}
+g.drawImage(footShade,x-r,y-r*.24,r*2,r*.48)}
 function glow(x,y,r,power=1){power*=1-.76*sun;
 g.save();g.globalCompositeOperation='lighter';g.globalAlpha=power*(.86+.06*S(t*10+x)+.06*S(t*17+y))
-light(x,y,r,'#ff630d68');light(x,y,r*.37,'#ff822451');g.restore()}
+if(!torchShade){
+torchShade=document.createElement('canvas');torchShade.width=torchShade.height=224
+let prev=g;g=torchShade.getContext('2d');g.globalCompositeOperation='lighter'
+light(112,112,112,'#ff630d68');light(112,112,41,'#ff822451');g=prev}
+g.drawImage(torchShade,x-r,y-r,2*r,2*r);g.restore()}
 function flame(x,y,r){
 glow(x,y,r)
 for(let i=0;i<9;i++){let u=(i*.39+t*.59+x)%1;box(x+S(i*13+t*3)*12*u,y-u*48,1.5,2,'rgba(255,172,54,'+(1-u)+')')}}
@@ -236,6 +261,7 @@ g.restore()}
 function sceneryArt(a){
 let [n,x,y,id]=a
 if(x<cam-150||x>cam+960/zoom+150||y<cy-20||y>cy+540/zoom+570)return
+if(mode==='play'&&y>cy+414/zoom+(id==='house'||id==='mill'||id==='bell'||id==='beacon'||id==='tower'?570:id==='herbage'?a[5]+10:280))return
 if(id==='herbage')return herb(n,x,y,a[5]);if(id==='crag'){g.save();if(Math.abs(p.x-x)<67&&p.y<y&&p.y>y-136)g.globalAlpha=.38;coastSprite(6,x,y,119);g.restore();return}
 if(extraArt(id,x,y))return;if(id in eastArt){coastDraw(x,y,id);return}
 let i=({marta:2,anna:2,witch:5,rada:5,leo:4,pilgrim:4,fire:7,camp:7,lamp:6,house:8,mill:8,bell:9,tower:9,beacon:9,market:10,altar:11,crypt:11})[id]
@@ -543,7 +569,7 @@ g.save()
 if(mode==='play'){g.beginPath();g.rect(0,0,960,414);g.clip();impactCamera()}
 g.save();g.scale(zoom,zoom);g.translate(-cam,-cy)
 terrainLayer();if(!q.depth)coast();else vaultDecor();if(q.north&&!q.depth)imprint()
-ensureForest();for(let [x,y,j,h,i] of grove){if(x<cam-110||x>cam+960/zoom+110||y<cy||y>cy+540/zoom+206)continue;shadow(x,y,52);windTree(x,y,j,h,i)
+ensureForest();for(let [x,y,j,h,i] of grove){if(x<cam-110||x>cam+960/zoom+110||y<cy||y>cy+(mode==='play'?414:540)/zoom+h+6)continue;shadow(x,y,52);windTree(x,y,j,h,i)
 }for(let [x,y] of yards)cemetery(x,y)
 if(!q.depth)ramparts()
 let scene=places.filter(a=>visible(a[3])).concat(blocks.slice(q.north?0:1,q.north?7:6).map(([x,y])=>['',x,y,'house']))
@@ -558,9 +584,7 @@ if(Math.hypot(p.x-X,p.y-Y)>78){gem(X,Y,13,ink);gem(X,Y,8,id==='market'?'#ffcd53'
 }
 for(let [x,y] of q.drops)if(x>cam-30&&x<cam+960/zoom+30&&y>cy&&y<cy+540/zoom+40)icon(0,x,y-14,32);if(q.depth)elementBurst();markerPing();warAura();for(let b of sparks)line(b.x,b.y,b.x-b.u*.025,b.y-b.v*.025,'#ffcf74',2)
 g.restore()
-if(!q.depth){if(!vignette){vignette=document.createElement('canvas');vignette.width=960;vignette.height=540
-let old=g;g=vignette.getContext('2d')
-let shade=g.createRadialGradient(480,295,142,480,295,550);shade.addColorStop(0,'transparent');shade.addColorStop(1,'#010412a6');box(0,0,960,540,shade);g=old}g.drawImage(vignette,0,0);atmosphere()}g.restore()
+if(!q.depth)atmosphere();g.restore()
 if(mode==='play'){hud();bossInfo()}}
 const panorama=new Image(),houses=new Image()
 panorama.src='./panorama-3aada8e7ef.png'
@@ -647,12 +671,12 @@ let v=q.elapsed,wind=S(v*.28)
 g.save();g.globalAlpha=alpha
 if(kind===0){
 if(sun>.01){
-g.globalAlpha=alpha*sun*.62;g.globalCompositeOperation='screen'
-let x=(clockHour-6)*80;light(x,-66,510,'#ffde9152')
+g.globalAlpha=alpha*sun*.61
+
 for(let i=0;i<24;i++)dot((1030+i*273+v*9)%1030-35,260+S(v*.39+i*7)*225,1.15,'#ffe6a5a0')
 }}
 if(kind===1){
-box(0,0,960,540,'#071d3660')
+
 for(let j=0;j<2;j++){
 g.beginPath();g.strokeStyle=j?'#afdafa8c':'#b8e3ff4a';g.lineWidth=j?1:.8
 for(let i=0;i<48;i++){
@@ -665,19 +689,43 @@ let cycle=v*2+j*.39,u=cycle%1,idx=Math.floor(cycle)+j*123
 let x=(idx*381.39)%960,y=110+(idx*177.19)%420
 if(u<.55){g.moveTo(x+u*7,y);g.ellipse(x,y,u*7,u*2,0,0,pi*2)}}
 g.stroke()}
-if(kind===2){box(0,0,960,540,'#a6bdc928')
-g.scale(1,.38);for(let i=0;i<14;i++)light((i*343+v*(11+i%4*5))%1640-340,i*277%1460,390,'#bbd0dc53')}
-if(kind===3){box(0,0,960,540,'#b3d9f41e')
+if(kind===3){
 for(let j=0;j<3;j++){g.fillStyle=['#bddbf575','#d7ecfaaa','#f1faffef'][j];g.beginPath()
 for(let i=0;i<40;i++){let x=(1060+i*163+j*274+v*18+S(v*.8+i)*23+wind*21)%1060-50,y=(i*133+v*(26+i%12+j*16)+j*37)%548
 let r=.8+j*.56;g.moveTo(x+r,y);g.arc(x,y,r,0,pi*2)}g.fill()}}
 g.restore()}
 function atmosphere(){
 let dawn=Math.max(0,1-Math.abs(Math.abs(clockHour-12)-6)/2)
-g.save();g.globalCompositeOperation='screen'
-box(0,0,960,540,'rgba(249,218,162,'+(.18*sun)+')')
-if(dawn)light(170,50,830,'rgba(255,123,53,'+dawn*.37+')')
-g.restore();box(0,0,960,540,'rgba(7,15,62,'+(.18*(1-sun))+')')
+let interval=sky===2||previousSky===2&&mix<1?.075:.28
+let key=[c.width,sky,previousSky,Math.round(mix*45),Math.floor(q.elapsed/interval)].join()
+if(!vignette||vignette.key!==key){
+if(!vignette){vignette=document.createElement('canvas');vignette.width=480;vignette.height=270}
+vignette.key=key
+let prev=g;g=vignette.getContext('2d');g.save();g.scale(.5,.5)
+g.clearRect(0,0,960,540)
+let shade=g.createRadialGradient(480,295,142,480,295,550)
+shade.addColorStop(0,'transparent');shade.addColorStop(1,'#010412a6')
+box(0,0,960,540,shade);box(0,0,960,540,'rgba(249,218,162,'+(.146*sun)+')')
+if(dawn)light(170,50,830,'rgba(255,123,53,'+dawn*.295+')')
+box(0,0,960,540,'rgba(7,15,62,'+(.18*(1-sun))+')')
+for(let [kind,alpha] of [[previousSky,1-mix],[sky,mix]]){
+if(alpha<=0)continue
+g.globalAlpha=alpha
+if(!kind){g.globalAlpha=alpha*sun*.61;light((clockHour-6)*80,-66,510,'#ffde9152')}
+else if(kind===1)box(0,0,960,540,'#071d3660')
+else if(kind===2){
+box(0,0,960,540,'#a6bdc928')
+g.save();g.scale(1,.38)
+for(let i=0;i<14;i++)light((i*343+q.elapsed*(11+i%4*5))%1640-340,i*277%1460,390,'#bbd0dc53')
+g.restore()}
+else box(0,0,960,540,'#b3d9f41e')}
+g.restore();g=prev
+if(!vignette.screen||vignette.screen.width!==c.width){
+vignette.screen=document.createElement('canvas')
+vignette.screen.width=c.width||960;vignette.screen.height=c.height||540}
+let bake=vignette.screen.getContext('2d')
+bake.globalCompositeOperation='copy';bake.drawImage(vignette,0,0,vignette.screen.width,vignette.screen.height)}
+g.drawImage(vignette.screen,0,0,960,540)
 weatherLayer(previousSky,1-mix);weatherLayer(sky,mix)}
 let terrain=null,hot=-1
 
@@ -1011,7 +1059,12 @@ movingAttack=false}
 function face(a,x,y){if(!x&&!y)return;a.angle=Math.atan2(y,x);heading(a,x,y)}
 function turn(a,d){a.angle??=pi;a.view??=a.angle;
 let delta=Math.atan2(S(a.angle-a.view),C(a.angle-a.view))
-a.view+=clamp(delta,-d*23,d*23)}
+if(a.rider){a.view+=clamp(delta,-d*23,d*23);return}
+let torque=a.cd>0?26:16
+let amount=Math.min(Math.abs(delta)*(1-Math.exp(-torque*d)),(a.cd>0?21:11.5)*d)
+a.view+=Math.sign(delta)*amount
+a.twist=(a.twist||0)+(clamp(delta,-1,1)-(a.twist||0))*(1-Math.exp(-15*d))
+if(Math.abs(delta)<.002)a.view=a.angle}
 function follow(a,d,speed){
 if(!order||!order.way.length)return
 let [X,Y]=order.way[0],dx=X-a.x,dy=Y-a.y,r=Math.hypot(dx,dy)
@@ -1127,11 +1180,21 @@ if(fogAt===index)return
 fogAt=index
 if(!fogCanvas){fogCanvas=document.createElement('canvas');fogCanvas.width=168;fogCanvas.height=36}
 let ctx=fogCanvas.getContext('2d')
+if(fogCanvas.visited!==q.explored){
 ctx.fillStyle='#020811';ctx.fillRect(0,0,168,36)
-for(let j=0;j<36;j++)for(let i=0;i<168;i++){
-let k=j*168+i,r=(x-i)**2+(y-j)**2
-if(r<111)q.explored[k]=1
-if(q.explored[k]){ctx.clearRect(i,j,1,1);if(r>=111){ctx.fillStyle='#06132273';ctx.fillRect(i,j,1,1)}}}}
+ctx.fillStyle='#06132273'
+for(let i=0;i<q.explored.length;i++)if(q.explored[i]){
+let X=i%168,Y=Math.floor(i/168);ctx.clearRect(X,Y,1,1);ctx.fillRect(X,Y,1,1)}
+fogCanvas.visited=q.explored}
+let old=fogCanvas.prev
+if(old){
+ctx.fillStyle='#06132273'
+for(let j=old.y-10;j<=old.y+10;j++)for(let i=old.x-10;i<=old.x+10;i++)
+if((i-old.x)**2+(j-old.y)**2<111&&(i-x)**2+(j-y)**2>=111)ctx.fillRect(i,j,1,1)}
+for(let j=Math.max(0,y-10);j<=Math.min(35,y+10);j++){
+let half=Math.floor(Math.sqrt(110-(y-j)**2)),l=Math.max(0,x-half),r=Math.min(168,x+half+1)
+ctx.clearRect(l,j,r-l,1);q.explored.fill(1,168*j+l,168*j+r)}
+fogCanvas.prev={x,y}}
 function mappoint(x,y){if(q.depth)return [740+(x-10)*1840/202,380+(y-432)*1080/92];let [a,b]=localMap();return [a+(x-10)*2240/202,b+(y-432)*1020/92]}
 function onMini(x,y){return x>=10&&x<=212&&y>=432&&y<=524}
 function minimap(){if(duel)return ringMini();if(q.depth)return floorMap(10,432,202,92);detailedMini()}
@@ -1200,8 +1263,13 @@ if(safe(p.x,p.y)){box(10,40,169,22,'#06101cc9');label('✦  Безопасная
 btn(375,10,113,27,'F2  Настройки');btn(494,10,63,27,'F1  ?');btn(562,10,62,27,keyName('KeyM')+' Карта');btn(629,10,81,27,keyName('KeyJ')+' Журнал');btn(715,10,125,27,tracking?keyName('KeyC')+' Следовать ✓':keyName('KeyC')+' Свободная');btn(846,10,45,27,'−');btn(896,10,46,27,'+')
 if(hitBox(845,9,100,31))hint=['Камера   ·   '+cameraSpeed,'Скорость прокрутки у края экрана.',''+keyName('Space')+' — к герою, СКМ — перетаскивать']
 }
+if(!panelArt||panelArt.width!==c.width){
+let prev=g;panelArt=document.createElement('canvas')
+panelArt.width=c.width||960;panelArt.height=Math.ceil(panelArt.width*126/960)
+g=panelArt.getContext('2d');g.scale(panelArt.width/960,panelArt.height/126);g.translate(0,-414)
 let grad=g.createLinearGradient(0,414,0,540);grad.addColorStop(0,'#262731');grad.addColorStop(.24,'#111a25');grad.addColorStop(1,'#060912')
-box(0,414,960,126,grad);g.save();g.globalAlpha=.135;drawHD(scaled(stone,0,0,1039,235,960,126),0,414);g.restore()
+box(0,414,960,126,grad);g.save();g.globalAlpha=.135;drawHD(scaled(stone,0,0,1039,235,960,126),0,414);g.restore();g=prev}
+g.drawImage(panelArt,0,414,960,126)
 line(0,414,960,414,'#b68b53',2)
 for(let i of [3,218,423,682,825,956]){line(i,418,i,535,'#725b3f',1);gem(i,415,5,gold);gem(i,533,4,gold)}
 minimap()
@@ -2278,11 +2346,8 @@ let st=knightStyle(),dir=portrait?1:bearing(a),rear=dir>=5,side=dir===0||dir===4
 let step=portrait?0:S(a.phase*pi/4)*(a.motion??+!!a.walk),age=.61-a.cd,swing=!portrait&&a.cd>0,wind=swing?clamp(age/.22,0,1):0,cut=swing?clamp((age-.21)/.17,0,1):0,back=swing?clamp(a.cd/.23,0,1):0
 let lift=(p.shout||0)/.85,attack=wind*back,lunge=S(pi*cut)*back
 let pose=rear?(dir===6?1:8):side?3:0
-let turnBlend=0
-if(!portrait){
-if(a.lastPose!==pose||a.lastDir!==dir){a.lastPose=pose;a.lastDir=dir;a.poseTime=t}
-turnBlend=1-easePose(clamp((t-a.poseTime)/.125,0,1))
-}
+let bodyMotion=footwork(portrait?{phase:0,motion:0}:a)
+let turnBlend=portrait?0:(a.twist||0)*([3,4,5].includes(dir)?-1:1)
 let cast=portrait?0:Math.sin(pi*clamp((t-castTime)/.51,0,1))
 wind=easePose(wind);cut=easePose(cut);back=easePose(back)
 attack=wind*back;lunge=S(pi*cut)*back
@@ -2295,15 +2360,17 @@ g.save()
 
 if(a.hurt>0&&!portrait)g.translate(-6,4)
 if(st.red||st.rank===5)light(0,-73,86,st.ice+'4d')
-g.scale((dir===2?.94:1)*(1-.035*turnBlend),1-.013*turnBlend)
-let motion=portrait?0:(a.motion??+!!a.walk),stridePhase=(a.phase||0)*pi/4
-g.translate((dir%2?10:1)*lunge+step*1.25,1.25*C(2*stridePhase-.42)*motion+S(t*2.7)*.65+S(dir*pi/4)*6*lunge-4*lift)
-g.rotate(step*.011)
+g.scale(dir===2?.96:1,1)
+let {sway,bob,shoulder,carry,breath}=bodyMotion
+g.translate((dir%2?10:1)*lunge+sway+turnBlend*1.6,bob+breath+S(dir*pi/4)*6*lunge-4*lift)
+g.translate(0,-64)
+g.rotate(.024*shoulder+.041*turnBlend)
+g.translate(0,64)
 g.translate(swingPose.step*(dir%2?.65:.22),swingPose.drop)
 g.rotate((dir%2?.8:.52)*swingPose.lean-.08*lift)
 function heldBlade(){
 g.save();g.translate((pose===0||pose===9?-gx:pose===8?.88*gx:gx)*.285*(side&&!pose?.86:1),gy*.285)
-let angle=(rear&&dir===6?.59:dir===2?.92:.84)+step*.037-lift*.56
+let angle=(rear&&dir===6?.59:dir===2?.92:.84)+carry*.054-lift*.56+.07*turnBlend
 angle+=swingPose.arc*(rear?(dir===6?-.89:-.75):1)
 angle-=cast*.68
 g.save();trailBlade(st,age,swing,angle,rear!==swingPose.reverse);g.rotate(angle);bladeArt(st,st.weapon===5?147:134);g.restore()
@@ -2313,7 +2380,10 @@ g.save()
 if(!pose||pose===9)g.scale(-1,1)
 if(side&&pose===0)g.scale(.86,1)
 if(rear&&dir!==6)g.scale(.88,1)
-marchPlate(portrait?{phase:0,motion:0}:a,pose,st,dir,attack)
+if(portrait){
+let part=heroCell(pose,st.rank,st.red)
+g.drawImage(part.body,part.dx*.285,-part.base*.285,part.w*.285,part.h*.285)}
+else marchPlate(a,pose,st,dir,attack,bodyMotion)
 g.restore()
 if(!portrait&&!rear)heldBlade()
 if(st.rank>=4||st.red)for(let i=0;i<10;i++){let v=(t*.77+i*.618)%1;g.globalAlpha=1-v;dot(-24+S(t*4+i*23)*24-v*14,-95-v*47,1.3,st.ice)}
@@ -2466,28 +2536,29 @@ g.restore()}
 
 
 function sideKnight(a,st,z,cast,lift){
-let phase=(a.phase||0)*pi/4,motion=clamp(a.motion??+!!a.walk,0,1)
+let {bob,sway,carry,shoulder,breath}=footwork(a)
+let motion=clamp(a.motion??+!!a.walk,0,1),turning=(a.twist||0)*(bearing(a)===4?-1:1)
 let swing=a.cd>0,age=.61-a.cd,drive=z.drive,windup=z.wind
-let sway=S(phase-.24)*motion,bob=motion*1.32*C(2*phase-.42)
-let hx=z.step,hy=-63+bob+z.drop+.62*S(t*3)
+let hx=z.step+.72*sway,hy=-63+bob+z.drop+breath
 let throwQ=castIndex===0?cast:0,cry=cast-throwQ
 g.save()
 if(st.red||st.rank===5)light(0,-69,95,st.ice+'45')
 for(let sign of [-1,1]){
-let [travel,pass,amount,roll]=gait(a,sign)
-let liftFoot=pass*10
-let foot=travel*(a.strideSpan||94)+sign*(12*(1-motion)+8*drive),fy=-11-liftFoot
+let [travel,pass,amount,roll]=knightStep(a,sign)
+let liftFoot=pass*11.7
+let foot=travel*(a.strideSpan||110)+sign*(12*(1-motion)+8*drive)
+let fy=-11-liftFoot+sign*1.4*motion
 let x=hx+sign*3.2,y=hy+2,dx=foot-x,dy=fy-y,d=Math.max(.001,Math.hypot(dx,dy))
-let bend=Math.sqrt(Math.max(0,28.8**2-d*d/4))
+let bend=Math.sqrt(Math.max(3,29.8**2-d*d/4))
 let kx=x+dx*.5+dy*bend/d,ky=y+dy*.5-dx*bend/d
 steelStep(st,x,y,kx,ky,foot,fy,sign<0,.29*roll+.12*pass)}
 g.save();g.translate(hx,hy)
-g.rotate(z.lean+.012*sway+.17*throwQ-.095*cry)
+g.rotate(z.lean+.022*shoulder+.045*turning+.17*throwQ-.095*cry)
 g.translate(0,60)
-let gx=26+z.reach+1.55*sway+7*throwQ,gy=-81+z.lift-2*sway-14*cry-5*throwQ
-let angle=.64+z.arc-.58*cry-.35*throwQ+.035*sway
+let gx=26+z.reach+2.7*carry+7*throwQ,gy=-81+z.lift-1.68*shoulder-14*cry-5*throwQ
+let angle=.64+z.arc-.58*cry-.35*throwQ+.049*carry+.052*turning
 // Constrain the actual sword tip to the floor, including the rotation at the waist.
-let tilt=z.lean+.012*sway+.17*throwQ-.095*cry
+let tilt=z.lean+.022*shoulder+.045*turning+.17*throwQ-.095*cry
 let height=-(hy+S(tilt)*gx+C(tilt)*(gy+60))
 angle=Math.min(angle,Math.acos(-clamp((height-6)/(st.weapon===5?120:110),0,1))-tilt)
 profileTorso(st,gx,gy,angle,z,age,swing)
@@ -2556,26 +2627,30 @@ let cell=metalKit(st),[shoulder,k,a,w,v]=harness[st.rank],elbow=w-87
 attachCell(cell,shoulder+21,v,elbow,v,-8,-89,ex,ey,.235,
 [shoulder+2,v-32,elbow+20,v-27,elbow+18,v+30,shoulder-5,v+36])
 vambrace(st,ex,ey,x,y)}
-function marchPlate(a,pose,st,dir,attack){
+function marchPlate(a,pose,st,dir,attack,move){
 let rear=pose===1||pose===8,diag=dir%2===1,scale=.285
 let torso=heroCell(pose,st.rank,st.red)
 let legs=pose===8?heroCell(1,st.rank,st.red):torso
 let {dx,base,w,h,body}=legs
-let pivot=rear?[0,-2,-4,-1,1,-1][st.rank]:[-12,-14,-13,-10,-15,-15][st.rank]
-let bob=1.25*C((a.phase||0)*pi/2-.42)*(a.motion??+!!a.walk)
+let pivot=rear?[-7,-4,-13,-2,-4,-11][st.rank]:[-12,-14,-13,-10,-15,-15][st.rank]
+let bob=move.bob+move.breath
 g.save();g.scale(scale,scale)
 for(let sign of [1,-1]){
-let [stride,lift,motion]=legCycle(a,sign)
+let [travel,lift,motion,roll]=knightStep(a,sign),stride=travel/.27
 let top=rear?296:305,split=pivot-dx,L=sign<0?(rear?-dx-77:0):split,R=sign<0?split:w
 let foot=rear?(sign<0?467:496):sign<0?481:497
-if(st.rank>=3)foot+=rear?11:7
+if(st.rank>=3)foot+=rear?(sign<0?-4:7):7
 let knee=rear?369:374
-let lead=diag?stride*(rear?51:-47):stride*-4
-let liftY=lift*32+stride*(rear?26:-26)+bob/.285
+let depth=rear?1:-1
+let travelPx=(a.strideSpan||110)*travel
+let lead=diag?depth*travelPx*.59/scale:-stride*4
+let liftY=(lift*8.6+depth*travelPx*(diag?.36:.4)+bob)/scale
 let anchor=sign*(rear?32:66)+pivot
-let aim=anchor+lead+(rear?sign*9:sign*-28*motion)+attack*sign*22
-let middle=(anchor+aim)*.48+(diag?(rear?1:-1)*lift*18:sign*lift*6)
-let kneeY=knee-lift*13-liftY*.17
+let plant=(rear?sign*6:sign*(diag?-21:-32))*motion
+let aim=anchor+lead+plant+attack*sign*18+depth*(move.sway+move.shoulder*1.6)/scale
+let middle=anchor+(aim-anchor)*.46+(diag?depth*lift*21:sign*lift*9)
+let kneeY=knee-lift*15-liftY*.36
+
 let sx=L*body.width/w,sw=(R-L)*body.width/w
 function band(y0,y1,x0,Y0,x1,Y1){
 g.save();g.translate(x0,Y0-base)
@@ -2585,7 +2660,9 @@ g.restore()}
 band(top,knee,anchor,top,middle,kneeY)
 let ankle=foot-40,end=base-4-liftY
 band(knee,ankle,middle,kneeY,aim,end-40)
-band(ankle,h,aim,end-40,aim,end+h-foot)}
+g.save()
+g.translate(aim,end-40);g.rotate(roll*(diag?.16:.067)*depth);g.translate(-aim,40-end)
+band(ankle-2,h,aim,end-42,aim,end+h-foot);g.restore()}
 let cap=pose===1?305:rear?298:341
 g.save()
 
@@ -2691,11 +2768,22 @@ let [x,h,m]=gait(a,s);return [x/.265,h,m]}
 function travelCycle(a,d,length){
 let moving=length>.001
 a.walk=moving
-let rate=d>0?length/d:0
-let span=clamp(88+(rate-145)*.155,86,111)
-a.strideSpan=span
-a.phase=((a.phase||0)+8*length/span)%8
-a.motion=(a.motion||0)+((moving?1:0)-(a.motion||0))*(1-Math.exp(-(moving?17:13)*d))}
+let speed=d>0?length/d:0,span=clamp(109+(speed-178)*.15,105,130)
+a.strideSpan=span+((a.strideSpan||span)-span)*Math.exp(-11*d)
+a.phase=((a.phase||0)+8*length/a.strideSpan)%8
+let target=moving?clamp(speed/100,.18,1):0
+a.motion=(a.motion||0)+(target-(a.motion||0))*(1-Math.exp(-(moving?15:11)*d))
+if(!moving&&a.motion<.001)a.motion=0}
+function knightStep(a,side){
+let phase=(a.phase||0)/8+(side<0?.5:0),m=clamp(a.motion??+!!a.walk,0,1)
+let u=phase-Math.floor(phase),v=clamp((u-.54)/.46,0,1)
+let rise=S(pi*v)**2,roll=S(pi*2*v)*rise
+// Ground contact moves exactly opposite the hip. The airborne foot eases into the next plant.
+return [(.27-u+easePose(v))*m,rise*m,m,roll*m]}
+function footwork(a){
+let phase=(a.phase||0)*pi/4,m=clamp(a.motion??+!!a.walk,0,1)
+return {bob:1.55*C(2*phase-.28)*m,sway:2.08*S(phase-.22)*m,
+shoulder:S(phase-.77)*m,carry:S(phase-1.11)*m,breath:.65*S(t*2.7)*(1-.73*m)}}
 function smooth(x){return easePose(clamp(x,0,1))}
 function combatPose(e){
 let u=e.w>0?1-e.w/.65:e.hit>0?1+(1-e.hit/.29)*.56:0
@@ -3090,7 +3178,7 @@ g.save()
 for(let sign of [-1,1]){
 let near=sign===1,fold=smooth((u-(near?.235:.125))/.34)
 let foot=sign*10+(near?21:-24)*fold,fy=-11+4*fold
-let x=hx+sign*3,y=hy+3,dx=foot-x,dy=fy-y,d=Math.max(.1,Math.hypot(dx,dy)),bend=Math.sqrt(Math.max(0,28.8**2-d*d/4))
+let x=hx+sign*3,y=hy+3,dx=foot-x,dy=fy-y,d=Math.max(.1,Math.hypot(dx,dy)),bend=Math.sqrt(Math.max(3,29.8**2-d*d/4))
 let kx=x+dx*.5+dy*bend/d,ky=Math.min(-8,y+dy*.5-dx*bend/d)
 steelStep(st,x,y,kx,ky,foot,fy,!near,fold*(near?.05:-.83))}
 let gx=26-4*stagger+7*kneel,gy=-81+12*kneel
@@ -3374,7 +3462,7 @@ for(let [i,x] of [left,right].entries()){
 let [a,b]=open[i];solid(x-32,0,64,a);solid(x-32,b,64,end-b)}
 if(q.north)solid(left,0,right-left,99)
 solid(left,end-23,south[0]-left,45);solid(south[1],end-23,right-south[1],45)}
-function fortTower(x,y,k,small){
+function fortTower(x,y,k,small){if(!small&&(x>cam+960/zoom+80||x<cam-80||y<cy-7||y>cy+414/zoom+252))return
 let h=small?165:247,w=h*.58
 let n=2*(+!!q.north)+(k&1)
 g.save()
@@ -3401,18 +3489,19 @@ if(winter&&start===0)start=90
 let n=Math.max(1,Math.round((stop-start)/286)),height=(stop-start)/n
 for(let j=0;j<n;j++){
 let y=start+j*height
-if(!small&&(y>cy+540/zoom+230||y+height<cy-15))continue
+if(!small&&(y>cy+414/zoom+4||y+height<cy-15))continue
 g.drawImage(armSheets[25],winter?775:286,273,194,924,x-(winter?56:40),y-2,winter?112:80,height+4)}
 for(let j=1;j<=n;j++){
 let y=start+j*height
-if(small||y>=cy-5&&y<cy+540/zoom+252)fortTower(x,y,j,small)}
+if(small||y>=cy-5&&y<cy+414/zoom+252)fortTower(x,y,j,small)}
 }}
-if(!small&&end>cy+540/zoom+254)return
+if(!small&&(end>cy+414/zoom+254||end+24<cy||right+90<cam||left-90>cam+960/zoom))return
 for(let [start,stop] of [[left,south[0]],[south[1],right]]){
 let len=stop-start,h=small?85:172
 let n=Math.max(1,Math.round(len/525)),dx=len/n
 for(let i=0;i<n;i++){
 let x=start+i*dx;g.save()
+if(!small&&(x>cam+960/zoom+20||x+dx<cam-20)){g.restore();continue}
 if(!small&&p.y<end&&p.y>end-h-92&&p.x>x-60&&p.x<x+dx+60)g.globalAlpha=.24
 g.drawImage(armSheets[26],7,winter?303:1,1429,winter?298:295,x-3,end-h,dx+6,h)
 g.restore()}
@@ -3689,8 +3778,14 @@ steelArm(st,ex,ey,x-4*(x-ex)/Math.max(1,Math.hypot(x-ex,y-ey)),y-4*(y-ey)/Math.m
 }
 arm(true)
 // Keep the breastplate, crest, cloak and skirts. The baked arm and fists are outside both cuts.
-let breast=[11,8,11,13,10,12][st.rank],throat=st.rank<3?-96:-105
-part([-86,-165,25,-165,25,throat-11,breast,throat-7,breast,throat,breast-1,-78,9,-65,8,-51,0,-38,-9,-49,-27,-46,-70,-31,-86,-41])
+let [brow,neck,chest,waist]=[
+ [354,137,324,311],[827,149,797,787],[1311,151,1294,1283],
+ [368,124,343,333],[831,122,812,794],[1337,124,1303,1284]][st.rank]
+let axis=[285,771,1251][st.rank%3],X=x=>(x-axis)*.285,Y=y=>(y-base)*.285
+let front=X(chest),edge=X(waist),chin=X(brow),collar=Y(neck)
+part([-91,-160,chin,-160,chin,collar-1,front,collar+1,front,-79,edge,-66,
+edge,-57,8,-49,2,-36,-8,-48,-26,-44,-72,-30,-90,-43])
+
 if(!z.dropped){g.save();g.translate(gx,gy);trailBlade(st,age,swing,angle,z.reverse)
 g.rotate(angle);if(z.cross)g.scale(1,1-.42*z.wind);bladeArt(st,st.weapon===5?147:134);g.restore()}
 arm(false)
