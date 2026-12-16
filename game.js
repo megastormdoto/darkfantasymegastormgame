@@ -224,7 +224,7 @@ if(enemy&&a.kind!=null)beast(a);else if(enemy&&a.warden){
 let y=4*S(t*4)-6
 if(a.w>0){g.strokeStyle='#ff814b';g.lineWidth=2;g.beginPath();g.ellipse(0,0,85,40,0,0,pi*2);g.stroke()}
 g.save();g.translate(foeSwing(a)*21,y);g.rotate(foeSwing(a)*.17);coastSprite(7,0,0,131);g.restore();light(0,y-103,54,'#2bf7dc67')
-}else if(enemy)monster(a);else{drawSven(a);if(q.nick){g.save();g.scale(f,1);box(-67,-161,134,20,'#030916bc');g.font='15px Valley';g.textAlign='center';g.fillStyle='#ffedb9';g.fillText(q.nick,0,-146,130);g.restore()}}
+}else if(enemy)monster(a);else{drawSven(a);if(q.nick&&!dead){g.save();g.scale(f,1);box(-67,-161,134,20,'#030916bc');g.font='15px Valley';g.textAlign='center';g.fillStyle='#ffedb9';g.fillText(q.nick,0,-146,130);g.restore()}}
 if(enemy&&!a.hydra){
 let cap=a.cap,w=a.boss?108:90,Y=a.hydra?-202:a.warden?-153:(a.kind!=null?-154:-133)-(a.kind==null||a.kind===3||a.kind===4?combatPose(a).apex*56:0)
 g.scale(f,1)
@@ -291,7 +291,7 @@ const blocks=[[1330,218],[1530,194],[1900,191],[1250,961],[1600,984],[2170,951],
 
 const saveKey='ashbell_world_1'
 let q,cam=0,cy=0,near,dialog,notice='',timer=0,sw=0
-function start(load){detonation=null;waves=[];cleaveFX=null;castTime=-10;lastStep=veil=null;prints.length=fallen.length=0;dead=0;duel=null;reserveFoes=[];
+function start(load){crownMessage=null;detonation=null;waves=[];cleaveFX=null;castTime=-10;lastStep=veil=null;prints.length=fallen.length=0;dead=0;duel=null;reserveFoes=[];
 
 q={x:1610,y:480,h:6};if(load)try{Object.assign(q,JSON.parse(localStorage.getItem(saveKey)))}catch{}
 if(!q.hpScale){
@@ -302,7 +302,9 @@ if(q.h<=0){delete q.duel;
 q.x=1660;q.y=520;q.h=600;q.meta=0;q.depth=0}if(!q.city){q.x=1610;q.y=480;q.city=true}
 p={x:q.x,y:q.y,h:q.h,f:-1,dash:0,roll:0,inv:0,cd:0,phase:0,vertical:0}
 q.lvl=clamp(q.lvl||1,1,50);if(q.lvl===50)q.xp=0;q.elapsed=q.elapsed||0;setKit();timeOfDay();foes=[];ensureForest();buildGrid();populate(true);askNew=false;
-mode='play';keys={};near=null;timer=0;initRpg();for(let e of foes)if(!walkable(e.x,e.y)){[e.x,e.y]=point(snap(e.x,e.y));e.base=e.x;e.home=e.y}if(q.duel)enterDuel(q.duel);update(0);save();askName()}
+mode='play';keys={};near=null;timer=0;initRpg()
+if(q.north&&!q.depth&&!walkable(p.x,p.y)){[p.x,p.y]=point(snap(p.x,p.y));centerCamera(true)}
+for(let e of foes)if(!walkable(e.x,e.y)){[e.x,e.y]=point(snap(e.x,e.y));e.base=e.x;e.home=e.y}if(q.duel)enterDuel(q.duel);update(0);save();askName()}
 function save(){try{if(duel){duel.px=p.x;duel.py=p.y}
 Object.assign(q,{x:p.x,y:p.y,h:p.h});localStorage.setItem(saveKey,JSON.stringify(q));return true}catch{return false}}
 function toast(s){notice=s;timer=3}
@@ -390,7 +392,7 @@ if(p.cd>0)return
 if(k==='KeyF'){stopAll();use();return}
 let ix=['KeyQ',null,'KeyE','KeyR','KeyB',null,'ShiftLeft','ShiftRight'].indexOf(k)
 if(ix>=0){spell(ix<4?ix:ix<6?ix-4:2);return}
-if(k==='KeyX'&&p.cd<=0&&p.dash<=0&&!safe(p.x,p.y)){if(p.reload>0)return;p.reload=.85/atkSpeed();p.cd=.61;sound(310,.09)}}
+if(k==='KeyX'&&p.cd<=0&&p.dash<=0&&!safe(p.x,p.y)){if(p.reload>0)return;startSwing()}}
 onblur=()=>{keys={};mid=null;pressR=false;inView=false;if(mode==='play'){if(duel)mode='help';else if(!room)mode='map';save()}}
 onpagehide=()=>{if(p)save()}
 function toWorld(x,y){return room?[x,y]:[cam+x/zoom,cy+y/zoom]}
@@ -435,7 +437,9 @@ input('Click')}
 for(let ev of ['keydown','pointerdown'])addEventListener(ev,()=>{if(!ac&&window.AudioContext)ac=new AudioContext()},true)
 function visible(id){return !(q[id]&&(id.startsWith('flower')||id==='book'))}
 function clamp(x,a,b){return Math.max(a,Math.min(x,b))}
-function update(d){p.ice=Math.max(0,(p.ice||0)-d);beat=(beat+d*(q.meta>0?(p.walk?6.6:4.7):(p.walk?5.4:3.2)))%(pi*2);if(dead){dead-=d;if(dead<=0)rebirth();return}p.hurt=(p.hurt||0)-d;consumeTick(d);recoverHP(d);p.reload-=d;q.potion=Math.max(0,q.potion-d);q.mana=Math.min(manaCap(),q.mana+d*manaRate());if(pressR&&(room||mouse[1]<414)&&t>repeatAt){repeatAt=t+.14;command(...toWorld(...mouse),null,false,false)}q.elapsed+=d;timeOfDay();
+function update(d){
+if(crownMessage&&t>=crownAt&&mode==='play'&&!dead){let show=crownMessage;crownMessage=null;show();return}
+p.ice=Math.max(0,(p.ice||0)-d);beat=(beat+d*(q.meta>0?(p.walk?6.6:4.7):(p.walk?5.4:3.2)))%(pi*2);if(dead){let prev=dead;dead-=d;if(prev>.67&&dead<=.67)greatSound(true);if(dead<=0)rebirth();return}p.hurt=(p.hurt||0)-d;consumeTick(d);recoverHP(d);p.reload-=d;if(p.reload<.000001)p.reload=0;q.potion=Math.max(0,q.potion-d);q.mana=Math.min(manaCap(),q.mana+d*manaRate());if(pressR&&(room||mouse[1]<414)&&t>repeatAt){repeatAt=t+.14;command(...toWorld(...mouse),null,false,false)}q.elapsed+=d;timeOfDay();
 for(let k of ['cdB','cdN','ward'])q[k]=Math.max(0,q[k]-d)
 if(burst&&(burst.age+=d)>.53)burst=null
 if(q.pendingArmor&&stash(q.pendingArmor))delete q.pendingArmor;if(room){roomStep(d);return}if(q.storedBlade&&stash(q.storedBlade)){delete q.storedBlade;save()}
@@ -443,9 +447,12 @@ if(q.pendingArmor&&stash(q.pendingArmor))delete q.pendingArmor;if(room){roomStep
 let before=p.cd,ox=p.x,oy=p.y
 for(let b of sparks){b.l-=d;b.x+=b.u*d;b.y+=b.v*d;b.v+=520*d}
 sparks=sparks.filter(b=>b.l>0)
-timer-=d;for(let k of ['dash','roll','inv','cd'])p[k]-=d
+timer-=d;for(let k of ['dash','roll','inv'])p[k]-=d
 let [x,y]=controls()
-if(p.cd>0)p.cd-=d*(Math.max(1,atkSpeed()*.61/.85,1+wareBonus('haste'))-1);warTick(d);if(before>.30&&p.cd<=.30)smash()
+if(p.cd>0){
+p.cd=.61*clamp(p.reload/(p.cycle||1/atkSpeed()),0,1)
+if(before>.423&&p.cd<=.423)greatSound(false)}
+warTick(d);if(before>.30&&p.cd<=.30)smash()
 if(p.cd<=0){
 if(x||y)order=null;else attackOrder();let speed=stride()
 if(x||y){order=null;face(p,x,y)}
@@ -535,7 +542,7 @@ function world(){if(duel)return arenaWorld()
 g.save()
 if(mode==='play'){g.beginPath();g.rect(0,0,960,414);g.clip();impactCamera()}
 g.save();g.scale(zoom,zoom);g.translate(-cam,-cy)
-terrainLayer();if(!q.depth)coast();else vaultDecor();if(q.north&&!q.depth)imprint();remains()
+terrainLayer();if(!q.depth)coast();else vaultDecor();if(q.north&&!q.depth)imprint()
 ensureForest();for(let [x,y,j,h,i] of grove){if(x<cam-110||x>cam+960/zoom+110||y<cy||y>cy+540/zoom+206)continue;shadow(x,y,52);windTree(x,y,j,h,i)
 }for(let [x,y] of yards)cemetery(x,y)
 if(!q.depth)ramparts()
@@ -544,7 +551,7 @@ hedges(scene);if(!q.depth)for(let x of [1260,1430,1840,2080,2240])for(let y of [
 if(cam+960/zoom>5900)for(let [x,y] of crags)scene.push(['',x,y,'crag'])
 if(q.lantern)glow(p.x,p.y-36,135)
 for(let a of [...foes,p])if(a.x>cam-150&&a.x<cam+960/zoom+150&&a.y>cy-15&&a.y<cy+540/zoom+240)scene.push(['',a.x,a.y,'actor',a])
-surgeArt();vaultFX();for(let e of foes)beastTelegraph(e);targetRing();for(let a of scene.sort((a,b)=>a[2]-b[2]))if(a[4])actor(a[4],a[4]!==p);else sceneryArt(a)
+remains();surgeArt();vaultFX();for(let e of foes)beastTelegraph(e);targetRing();for(let a of scene.sort((a,b)=>a[2]-b[2]))if(a[4])actor(a[4],a[4]!==p);else sceneryArt(a)
 if(!q.depth)for(let [n,x,y,id] of [...places,...extraDoors])if((rooms[id]||id==='market')&&Math.hypot(p.x-x,p.y-y)<650){
 let X=x,Y=y+23;if(id==='market'){icon(4,X,Y-64,45)}
 if(Math.hypot(p.x-X,p.y-Y)>78){gem(X,Y,13,ink);gem(X,Y,8,id==='market'?'#ffcd53':'#f2dfb6')}
@@ -1089,11 +1096,18 @@ if(!e){if(!o.way.length)order=null;return}
 let x=e.x-p.x,y=e.y-p.y,d=Math.hypot(x,y)
 if(d<(99)&&!safe(p.x,p.y)&&clearLine(p.x,p.y,e.x,e.y)){
 face(p,x,y);o.way=[]
-if(p.dash<=0&&p.reload<=0){p.cd=.61;p.reload=.85/atkSpeed();sound(258,.08)}
+if(p.dash<=0&&p.reload<=0){startSwing()}
 }else if(q.elapsed>o.next){
 o.next=q.elapsed+.27;o.way=route(p.x,p.y,e.x,e.y)
 if(!o.way.length&&o.hunt){o.track=null;o.way=route(p.x,p.y,o.X,o.Y)}}}
-function atkSpeed(){return (1+(q.lvl-1)*.025)*(1+wareBonus('haste'))}
+function atkSpeed(){
+let haste=wareBonus('haste')
+return Math.min(2,(.98+.52*(q.lvl-1)/49)*(1+haste))}
+function startSwing(){
+p.stroke=(p.stroke==null||t-p.strokeAt>2.4)?0:(p.stroke+1)%3
+p.strokeAt=t;p.cycle=1/atkSpeed()
+p.cd=.61;p.reload=p.cycle;p.tone=Math.random()
+}
 function damage(meta=q.meta>0){let base=wareBonus('power')+(q.bag[17]===5?500:q.bag[17]===10?320:q.bag[17]?200:100)+100*Math.floor((q.lvl-1)/5);return meta&&q.ranks[3]?Math.round(base*(1.5+q.ranks[3]*.5)):base}
 function heroHit(e){
 let dx=e.x-p.x,dy=e.y-p.y,l=C(p.angle)*dx+S(p.angle)*dy
@@ -1502,7 +1516,7 @@ if(dead)box(225,426,102,108,'#070d18ac')
 rim(225,425,191,110)
 box(225,418,191,17,'#070e1bea')
 heroTitle()
-let vals=[['Урон',damage()],['Броня',armor()],['Атак/с',(atkSpeed()/.85).toFixed(2)],['Скор.',stride()],['Дальн.',128]]
+let vals=[['Урон',damage()],['Броня',armor()],['Атак/с',atkSpeed().toFixed(2)],['Скор.',stride()],['Дальн.',128]]
 vals.forEach(([a,b],i)=>{label(a,326,449+i*15,12,'#c7c7c9','left');label(b,409,449+i*15,13,i?'#f7f3e9':'#7ae8fd','right')})
 box(226,512,189,22,'#040813d9')
 ;[maxHealth()/100+' СИЛ',q.lvl+9+' ЛОВ',manaCap()/10+' ИНТ'].forEach((a,i)=>label(a,267+i*57,526,12,['#ff967c','#b2df83','#80d7ff'][i]))
@@ -1726,8 +1740,8 @@ if(rear){x=j*443;y=397;w=443;h=488}
 let H=197,W=Math.round(w*H/h),flip=[3,4,5].includes(dir)?-1:1
 let bob=e.walk?Math.abs(S(e.phase*pi/2))*8:S(t*3)*2
 g.save();g.translate(e.x,e.y);g.scale(flip,1)
-shadow(0,0,90)
-if(!e.h){g.globalAlpha=Math.max(0,1-(e.fall||0));g.translate(0,-(e.fall||0)*50)}
+if(e.h)shadow(0,0,90)
+
 if(e.flash>0)g.filter='brightness(1.7)'
 drawHD(scaled(rear?still:steed,x,y,w,h,W,H),-W/2,-H+6-bob)
 g.filter='none'
@@ -1748,7 +1762,7 @@ else{g.moveTo(0,0);g.arc(0,0,146,-1.39,1.39);g.closePath()}
 g.fill();g.stroke();g.restore()}
 markerPing();targetRing();warAura()
 if(p.y<e.y)actor(p,false)
-drawSteed(e)
+if(e.h)drawSteed(e);else steedFall(e)
 if(p.y>=e.y)actor(p,false)
 for(let b of sparks)dot(b.x,b.y,2,'#ffb872')
 g.restore()
@@ -1757,7 +1771,7 @@ box(180,7,600,56,'#060b15ed');rim(180,7,600,56)
 label('HEADLESS HORSEMAN',480,29,18,'#ffdfaf')
 bar(200,36,560,20,e.h/100000,'#9b2135',e.h+' / 100000')
 if(e.w>0)label(e.rush?'Рывок   ·   Уйди с линии':'Замах   ·   Уйди из сектора',480,84,17,'#ffc397')
-if(!e.h)label('Клятва исполнена',480,180,27,gold)}}
+if(!e.h&&e.fall>.83)label('Клятва исполнена',480,180,27,gold)}}
 
 goods[5]=['Клинок клятвы',0,'+400 за удар клинком.'];rarity[5]='Легендарное';rarityInk[5]='#ffc354'
 const stock={forge:[1,2,9,10],inn:[0,15,16],market:[3,11,12,13,14]}
@@ -1860,19 +1874,22 @@ steel:red?'#a11d26':['#6776a6','#9caec9','#36566f','#ab6729','#615084','#36446a'
 cloth:red?'#cf1622':['#1255d5','#22479e','#115379','#1647a6','#412782','#292479'][rank]}}
 
 function drawSven(a){
+if(dead)return lastStand(1-dead/1.48)
 mailSven(a)
 }
 function crest(i,x,y,w){g.drawImage(rune(i,!!q.meta),x,y,w,w)}
 let hammer=null,shock=null,castPending=false
 function resetMagic(){waves=[];cleaveFX=null;castTime=-10;hammer=shock=null;castPending=false;p.shout=0;q.meta=q.ward=0}
 function smash(){
-fx('swing')
 let pack=foes.filter(e=>e.h>0&&heroHit(e)).sort((a,b)=>distance([p.x,p.y],[a.x,a.y])-distance([p.x,p.y],[b.x,b.y]))
 let main=pack.includes(order?.target)?order.target:pack[0];if(!main)return
 for(let e of foes)if(e===main||e.h>0&&Math.hypot(e.x-main.x,e.y-main.y)<=185&&clearLine(p.x,p.y,e.x,e.y)&&forwardCone(e,main)){
 hitMob(e,e===main?relicStrike(e):Math.round(damage()*(.2+.15*q.ranks[1]+wareBonus('cleave'))))
 for(let j=0;j<12;j++)sparks.push({x:e.x,y:e.y-62,u:C(j*2.4)*156,v:S(j*2.4)*156,l:.29})}
-foes=foes.filter(e=>e.h);fx('steel');save()}
+foes=foes.filter(e=>e.h)
+if(!p.stroke)cleaveFX={x:p.x,y:p.y,a:p.angle,time:t,red:!!q.meta}
+if(p.stroke===2)p.impactAt=t
+greatSound(true,main);save()}
 function forwardCone(e,main){
 let x=e.x-p.x,y=e.y-p.y,dx=main.x-p.x,dy=main.y-p.y,l=Math.hypot(dx,dy)
 if(!l){dx=C(p.angle);dy=S(p.angle);l=1}
@@ -1974,7 +1991,7 @@ const saga=[
 ['lada','Огонь в окне','Мама вернулась. На стекле больше нет инея. Но глубоко внизу всё ещё рычит Cerberus. Галерея стужи открыта. Найди её к востоку от города.']]
 let southern,zoneKey='',vendorOverride='',sellIndex=-1
 const extraSpawns=[[380,550],[3000,530],[3950,520],[5410,840],[7030,1290],[800,1540],[4790,260],[6470,1450],[3330,1330],[7750,420],[430,1080],[2800,1060],[5100,1460],[6780,750],[8020,1360],[680,220],[3180,280],[4210,1040],[6010,880],[7370,660]]
-const northRoads=[[[490,900],[1260,420],[1520,515],[2040,230],[2300,490],[3000,710],[3630,360],[4250,750],[4900,510],[5550,310],[6350,330],[7810,390]],[[950,1150],[1210,815],[1770,930],[2170,1070],[2530,840],[3000,710],[3340,1480],[4630,1230],[5850,1480],[6630,850],[7400,1500],[7810,390]],[[4250,750],[4630,1230]],[[5550,310],[5850,1480]],[[6350,330],[6630,850]],[[1520,515],[1900,770],[2300,490]]]
+const northRoads=[[[490,900],[1260,420],[1520,515],[2040,230],[2300,490],[2690,703],[3000,710],[3630,360],[4250,750],[4900,510],[5550,310],[6350,330],[7810,390]],[[950,1150],[1210,815],[1770,930],[2170,1070],[2530,840],[2690,703],[3000,710],[3340,1480],[4630,1230],[5850,1480],[6630,850],[7400,1500],[7810,390]],[[4250,750],[4630,1230]],[[5550,310],[5850,1480]],[[6350,330],[6630,850]],[[1520,515],[1900,770],[2300,490]]]
 function bend(rs){
 return rs.map((road,i)=>road.flatMap(([x,y],j)=>{
 if(!j)return [[x,y]]
@@ -2108,7 +2125,7 @@ if(!q.cerberus){
 q.cerberus=true;let old=q.bag[16],cap=maxHealth()
 if(old!=null&&!stash(old))q.pendingArmor=old
 q.bag[16]=17;q.qty[16]=1;p.h=Math.round(p.h*maxHealth()/cap)
-say('Cerberus','Три пасти смолкли. На камне осталась броня «Полярная корона». Она уже на тебе. Западные Врата ведут в Белоград.')}
+crownAt=t+1.68;crownMessage=()=>say('Cerberus','Три пасти смолкли. На камне осталась броня «Полярная корона». Она уже на тебе. Западные Врата ведут в Белоград.')}
 earn(e.coins,'Cerberus повержен',220)}
 else{if(q.north&&!q.depth&&q.story===5)q.shards=Math.min(3,q.shards+1)
 if(!q.depth)q[e.id]=Date.now()+65000
@@ -2269,27 +2286,27 @@ turnBlend=1-easePose(clamp((t-a.poseTime)/.125,0,1))
 let cast=portrait?0:Math.sin(pi*clamp((t-castTime)/.51,0,1))
 wind=easePose(wind);cut=easePose(cut);back=easePose(back)
 attack=wind*back;lunge=S(pi*cut)*back
-if(side&&!dead)return sideKnight(a,st,wind,cut,back,cast,lift)
+let swingPose=strokePose(a,portrait)
+if(side)return sideKnight(a,st,swingPose,cast,lift)
 if(!portrait&&a.hurt>0){let force=S(pi*a.hurt/.19);g.translate(-4*force,0);g.rotate(-.05*force)}
 if(!portrait&&cast){g.translate(castIndex===0?cast*Math.abs(C(dir*pi/4))*9:0,-cast*4);g.rotate(cast*(castIndex===0?.12:-.085))}
 let {gx,gy}=heroCell(pose,st.rank,st.red)
 g.save()
-if(dead&&!portrait){g.globalAlpha=clamp(dead*2,0,1);g.rotate(-1.5*clamp((1.48-dead)*1.6,0,1))}
+
 if(a.hurt>0&&!portrait)g.translate(-6,4)
 if(st.red||st.rank===5)light(0,-73,86,st.ice+'4d')
 g.scale((dir===2?.94:1)*(1-.035*turnBlend),1-.013*turnBlend)
 let motion=portrait?0:(a.motion??+!!a.walk),stridePhase=(a.phase||0)*pi/4
 g.translate((dir%2?10:1)*lunge+step*1.25,1.25*C(2*stridePhase-.42)*motion+S(t*2.7)*.65+S(dir*pi/4)*6*lunge-4*lift)
 g.rotate(step*.011)
-g.rotate((dir%2?.13:.055)*lunge-.065*attack-.08*lift)
+g.translate(swingPose.step*(dir%2?.65:.22),swingPose.drop)
+g.rotate((dir%2?.8:.52)*swingPose.lean-.08*lift)
 function heldBlade(){
 g.save();g.translate((pose===0||pose===9?-gx:pose===8?.88*gx:gx)*.285*(side&&!pose?.86:1),gy*.285)
-let base=rear?dir===6?.47:.83:side?.64:.84
-let angle=base+(-1.13*wind+2.85*cut)*back+step*.037-lift*.56
-if(rear)angle=(dir===6?.59:.84)+step*.037+back*(1.14*wind-(dir===6?2.16:1.55)*cut)
-if(dir===2)angle=.92+back*(-1.04*wind+2.9*cut)
+let angle=(rear&&dir===6?.59:dir===2?.92:.84)+step*.037-lift*.56
+angle+=swingPose.arc*(rear?(dir===6?-.89:-.75):1)
 angle-=cast*.68
-g.save();trailBlade(st,age,swing,angle,rear);g.rotate(angle);bladeArt(st,st.weapon===5?147:134);g.restore()
+g.save();trailBlade(st,age,swing,angle,rear!==swingPose.reverse);g.rotate(angle);bladeArt(st,st.weapon===5?147:134);g.restore()
 if(!rear)nativeGrip(st,gx,gy);g.restore()}
 if(rear)heldBlade()
 g.save()
@@ -2448,11 +2465,11 @@ path(track,'#140f101c',7)}}
 g.restore()}
 
 
-function sideKnight(a,st,wind,cut,back,cast,lift){
+function sideKnight(a,st,z,cast,lift){
 let phase=(a.phase||0)*pi/4,motion=clamp(a.motion??+!!a.walk,0,1)
-let swing=a.cd>0,age=.61-a.cd,drive=back*cut,windup=back*(wind-cut)
+let swing=a.cd>0,age=.61-a.cd,drive=z.drive,windup=z.wind
 let sway=S(phase-.24)*motion,bob=motion*1.32*C(2*phase-.42)
-let hx=6*drive-3*windup,hy=-63+bob+3*windup+3*drive+.62*S(t*3)
+let hx=z.step,hy=-63+bob+z.drop+.62*S(t*3)
 let throwQ=castIndex===0?cast:0,cry=cast-throwQ
 g.save()
 if(st.red||st.rank===5)light(0,-69,95,st.ice+'45')
@@ -2465,22 +2482,16 @@ let bend=Math.sqrt(Math.max(0,28.8**2-d*d/4))
 let kx=x+dx*.5+dy*bend/d,ky=y+dy*.5-dx*bend/d
 steelStep(st,x,y,kx,ky,foot,fy,sign<0,.29*roll+.12*pass)}
 g.save();g.translate(hx,hy)
-g.rotate(.15*drive-.12*windup+.012*sway+.17*throwQ-.095*cry)
+g.rotate(z.lean+.012*sway+.17*throwQ-.095*cry)
 g.translate(0,60)
-let {body,dx,base,w,h}=heroCell(3,st.rank,st.red)
-g.save()
-g.beginPath();g.moveTo(-83,-164);g.lineTo(75,-164);g.lineTo(75,-89)
-g.lineTo(18,-89);g.lineTo(13,-63);g.lineTo(6,-51);g.lineTo(-22,-44);g.lineTo(-84,-57);g.closePath();g.clip()
-g.drawImage(body,dx*.285,-base*.285,w*.285,h*.285);g.restore()
-
-let gx=24+16*drive-12*windup+1.55*sway+7*throwQ,gy=-81-18*windup+7*drive-2*sway-14*cry-5*throwQ
-let angle=.64-1.24*windup+1.68*drive-.58*cry-.35*throwQ+.035*sway
-steelArm(st,-2+drive*18+windup*2,-71-13*windup-10*cry,gx,gy)
-g.translate(gx,gy)
-g.save();trailBlade(st,age,swing,angle);g.rotate(angle);bladeArt(st,st.weapon===5?147:134);g.restore()
-swordHands(st,angle,33);g.restore();g.restore()}
-
-
+let gx=26+z.reach+1.55*sway+7*throwQ,gy=-81+z.lift-2*sway-14*cry-5*throwQ
+let angle=.64+z.arc-.58*cry-.35*throwQ+.035*sway
+// Constrain the actual sword tip to the floor, including the rotation at the waist.
+let tilt=z.lean+.012*sway+.17*throwQ-.095*cry
+let height=-(hy+S(tilt)*gx+C(tilt)*(gy+60))
+angle=Math.min(angle,Math.acos(-clamp((height-6)/(st.weapon===5?120:110),0,1))-tilt)
+profileTorso(st,gx,gy,angle,z,age,swing)
+g.restore();g.restore()}
 let scenerySet=null
 function hedges(scene){
 if(q.depth)return
@@ -2628,6 +2639,7 @@ g.save()
 
 let kit=kind===3||kind===4||kind==null?fieldKit(tex,kind,dir):null
 if(kit){tex=kit.rest;flip=false}
+if(e.fallPhase!=null){fallingBody(e,tex,kit,W,H,offset);g.restore();return}
 let reach=swing*(dog?28:20),dive=dir?dir*reach*.7:0
 g.translate(offset+(dir?0:reach*.35),dive*.38)
 if(e.slant)g.transform(.92,.065*S(e.look),-.09,1,0,0)
@@ -2756,11 +2768,12 @@ g.beginPath();g.roundRect(-width*.45,-width,distance+width*1.22,width*2,width*.7
 g.rotate(-ang);g.drawImage(kit.full,-W*a,-H*b,W,H);g.restore()}
 limb(sx,sy,ex,ey,X,Y,elbowX,elbowY,r*W)
 let theta=(profile?1.27:2.04)-raise*(profile?1.99:2.38)+cut*(dir<0?-1.75:dir>0?.32:.60)+.055*step+.02*idle
-g.save();g.translate(handX,handY);g.scale(side,1);g.rotate(theta)
+if(e.fallPhase==null){g.save();g.translate(handX,handY);g.scale(side,1);g.rotate(theta)
 let size=(wide?88:82)*R
 if(z.speed>0)smear(size*.78,z.speed,.98)
 g.drawImage(prop(index),-size*(index===1?.477:.503),-size*(wide?.762:.794),size,size)
 g.restore()
+}
 limb(ex,ey,hx,hy,elbowX,elbowY,handX,handY,W*r*.94)
 g.save();g.translate(handX,handY);g.beginPath();g.arc(0,0,5.9*R,0,2*pi);g.clip()
 g.drawImage(kit.full,-hx*W,-hy*H,W,H);g.restore()}
@@ -2786,6 +2799,7 @@ if(st.red)plume(2,-40,-84,133,93,-1.7,.74*strength)
 g.restore()}
 function impactCamera(){
 let force=shock?2.75*(1-smooth(shock.age/.21)):0
+if(p?.impactAt!=null)force+=1.75*(1-smooth((t-p.impactAt)/.13))
 if(castIndex===3&&t>=castTime+.21)force+=1.75*(1-smooth((t-castTime-.21)/.25))
 if(force>0)g.translate(force*C(103*t),force*S(129*t))}
 function grit(x,y,u,r,n,red){
@@ -3039,20 +3053,146 @@ let fade=clamp((7-t+b)/4,0,1);if(!fade)continue
 g.save();g.translate(x,y);g.rotate(a);g.globalAlpha=.48*fade
 for(let k of [-1,0]){g.fillStyle=k?'#def6ff':'#264763';g.beginPath();g.ellipse(0,k,6.6,3,0,0,pi*2);g.fill()}
 g.restore()}}
+let crownAt=0,crownMessage=null
 function collapse(e){
-if(e.rider||e.hydra||duel)return
+if(e.rider||duel)return
 if(fallen.length>=12)fallen.shift()
-fallen.push({...e,flash:0,w:0,charge:0,motion:0,walk:false,fall:t})}
+let duration=e.hydra?2.16:e.boss?1.67:[1.08,.94,1.52,1.34,1.72][e.kind]||1.23
+fallen.push({...e,flash:0,w:0,hit:0,charge:0,motion:0,walk:false,wind:null,fall:t,duration})}
 function remains(){
-while(fallen.length&&t-fallen[0].fall>.82)fallen.shift()
-for(let e of fallen){
-let z=clamp((t-e.fall)/.78,0,1)
-if(e.x<cam-160||e.x>cam+960/zoom+160)continue
-g.save();g.translate(e.x,e.y);g.scale(e.f||1,1)
-g.globalAlpha=1-easePose(clamp((z-.4)/.6,0,1))
-g.rotate(-1.48*easePose(Math.min(1,z*1.6)));g.scale(1,1-.28*z)
-if(e.warden)coastSprite(7,0,0,131);else livingFoe(e)
+for(let i=fallen.length-1;i>=0;i--){
+let e=fallen[i],u=(t-e.fall)/e.duration
+if(u>=1){fallen.splice(i,1);continue}
+if(e.x<cam-228||e.x>cam+960/zoom+228||e.y<cy-95||e.y>cy+540/zoom+290)continue
+let fade=1-smooth((u-.71)/.29),size=e.boss?1.23:1
+g.save();g.translate(e.x,e.y);g.scale((e.vertical&&!e.slant?1:e.f||1)*size,size)
+g.globalAlpha=fade
+shadow(0,0,e.hydra?119:57)
+e.fallPhase=u
+if(e.hydra)lastBreath(u)
+else if(e.warden)undertow(u)
+else livingFoe(e)
 g.restore()}}
+function fallout(u,x,scale,color='#edc791'){
+if(u<=0||u>=1)return
+g.save();g.translate(x,-4);g.scale(scale,scale);g.globalAlpha*=1-u
+for(let i=0;i<14;i++){
+let a=i*5.61,h=14+18*(1+C(i*43)),r=22+54*(.5+.5*S(i*76))
+let y=6*S(a)*u-h*4*u*(1-u),v=C(a)*r*u
+line(v,y,v+C(a)*5*(1-u),y-3+u*5,color,1.6)}
+g.restore()}
+function lastStand(u){
+let st=knightStyle(),stagger=S(pi*clamp(u/.32,0,1)),kneel=smooth((u-.13)/.37),sink=smooth((u-.44)/.28)
+let hx=-8*stagger-9*kneel+14*sink,hy=-63+29*kneel+19*sink
+let lean=-.31*stagger+.31*kneel+1.18*sink
+let blade=.64-.39*stagger+.66*kneel
+g.save()
+for(let sign of [-1,1]){
+let near=sign===1,fold=smooth((u-(near?.235:.125))/.34)
+let foot=sign*10+(near?21:-24)*fold,fy=-11+4*fold
+let x=hx+sign*3,y=hy+3,dx=foot-x,dy=fy-y,d=Math.max(.1,Math.hypot(dx,dy)),bend=Math.sqrt(Math.max(0,28.8**2-d*d/4))
+let kx=x+dx*.5+dy*bend/d,ky=Math.min(-8,y+dy*.5-dx*bend/d)
+steelStep(st,x,y,kx,ky,foot,fy,!near,fold*(near?.05:-.83))}
+let gx=26-4*stagger+7*kneel,gy=-81+12*kneel
+let z={reverse:false,dropped:u>.34}
+g.save();g.translate(hx,hy);g.rotate(lean);g.translate(0,60)
+profileTorso(st,gx-18*sink,gy-6*sink,blade,z,0,false);g.restore()
+if(z.dropped){
+let f=smooth((u-.34)/.21),settle=Math.max(0,u-.55)
+let bounce=7*Math.abs(S(settle*30))*Math.exp(-14*settle)
+let x=hx+C(lean)*gx-S(lean)*(gy+60),y=hy+S(lean)*gx+C(lean)*(gy+60)
+g.save();g.translate(x*(1-f)+f*54,y*(1-f)-f*3-bounce)
+g.rotate((lean+blade)*(1-f)+pi*.5*f-.025*bounce);bladeArt(st,st.weapon===5?147:134);g.restore()}
+fallout((u-.47)/.31,-8,.75,st.trim);fallout((u-.68)/.31,50,.92,st.ice)
+g.restore()}
+function fallingBody(e,tex,kit,W,H,offset){
+let u=e.fallPhase,kind=e.kind,jolt=S(pi*clamp(u/.28,0,1)),down=smooth((u-.16)/.43)
+let rebound=S(pi*clamp((u-.56)/.15,0,1))
+g.translate(offset,0)
+if(kind===1){
+let burst=smooth((u-.225)/.29),k=1+burst*.65-jolt*.19
+g.drawImage(tex,-W*k/2,-H*(1-burst*.85)/k,W*k,H*(1-burst*.85)/k)
+for(let i=0;i<9;i++){
+let v=clamp((u-.21-i*.011)/.54,0,1),x=C(i*2.4)*95*v,y=-35*(1-v)-(28+i*5)*4*v*(1-v),r=(6+i%3*3)*S(pi*v)
+if(r>.1){g.save();g.translate(x,y)
+g.rotate(i+v*5);g.beginPath();g.ellipse(0,0,r*.68,r,0,0,pi*2);g.clip()
+g.drawImage(tex,tex.width*.44,tex.height*.59,tex.width*.16,tex.height*.22,-r,-r,2*r,2*r);g.restore()}}
+return}
+if(kind===0){
+let roll=smooth((u-.12)/.5),kick=S(pi*clamp(u/.44,0,1))
+g.save();g.translate(-45*roll,-.46*H-21*kick+H*.23*roll-4*rebound)
+g.rotate(.26*jolt-.15*roll)
+let height=H*(1-.46*roll),pivot=-height*.54+height*.72
+g.drawImage(tex,0,0,tex.width,.73*tex.height,-W*.5,-height*.54,W,height*.73)
+for(let s of [-1,1]){
+g.save();g.translate(0,pivot)
+g.transform(1,0,s*(.19*kick+.82*roll),1,0,0)
+g.drawImage(tex,s<0?0:tex.width*.5,tex.height*.71,tex.width*.5,tex.height*.29,s<0?-W*.5:0,-height*.01,W*.5,height*.29);g.restore()}
+g.restore();fallout((u-.51)/.46,-40,.75);return}
+// Knees give way before the centre of mass passes the supporting foot.
+let heavy=kind===4||e.boss,front=kind===2||kind===3,dir=front?1:-1
+let k=kind==null?.665:.69,m=(k+1)/2
+let drop=smooth((u-(heavy?.32:.26))/(heavy?.32:.35))
+let tilt=-.34*jolt+dir*(.18*down+1.32*drop-.107*rebound)
+let hx=-8*jolt+dir*(H*.13*down+H*.08*drop)
+let hy=-H*((1-k)*(1-down)+.105*down)-3*rebound
+for(let side of [-1,1]){
+let kneeX=hx+side*H*.025+down*H*(front?.14:-.095)
+let kneeY=hy*.5-down*H*.04
+let footX=side*H*.064*down-dir*H*.165*drop
+// A common pelvis transform keeps both upper thighs joined to the cuirass.
+function limb(a,b,x,y,X,Y){
+let width=W/2,sh=(b-a)*H
+g.save();g.translate(x,y);g.transform(1,0,(X-x)/sh,(Y-y)/sh,0,0)
+g.drawImage(tex,side<0?0:tex.width/2,(a-.017)*tex.height,tex.width/2,(b-a+.017)*tex.height,side<0?-width:0,-.017*H,width,sh+1);g.restore()}
+limb(k,m,hx,hy,kneeX,kneeY);limb(m,1,kneeX,kneeY,footX,0)}
+g.save();g.translate(hx,hy);g.rotate(tilt)
+g.drawImage(tex,0,0,tex.width,(k+.038)*tex.height,-W/2,-k*H,W,(k+.038)*H+1)
+if(kit)sweepRig(kit,e,W,H,k,0,0)
+g.restore()
+if(kit){
+let f=smooth((u-.098)/.42),bounce=6*S(pi*clamp((u-.52)/.13,0,1))
+let side=e.vertical>0?-1:1,sz=H*.69
+g.save();g.translate((kit.sx-.5)*W+side*(H*.14+46*f),-H*.46*(1-f)-6-bounce)
+g.scale(side,1);g.rotate(1.27+f*.3-1.29*S(pi*f)-bounce*.032)
+g.drawImage(prop(kit.index),-sz*.5,-sz*.79,sz,sz);g.restore()}
+fallout((u-.57)/.42,hx+dir*H*.37,heavy?1.4:1,e.boss?'#c18dff':'#d7c5aa')}
+function undertow(u){
+let v=smooth((u-.1)/.74)
+g.save();g.translate(-13*S(pi*u),-26*S(pi*u));g.rotate(-.27*S(pi*u))
+g.beginPath();g.rect(-115,-168,230,168*(1-v));g.clip();coastSprite(7,0,0,131);g.restore()
+for(let i=0;i<24;i++){
+let j=(i*.618+u)%1,a=i*6.28/24+u*6,r=(21+44*j)*(1-v*.5)
+dot(C(a)*r,-156*v-j*63+13*S(a),3*(1-j),'#66e5e3')}
+fallout((u-.15)/.75,0,1.2,'#98ebff')}
+function lastBreath(u){
+let collapse=smooth((u-.36)/.33),lift=S(pi*clamp(u/.36,0,1))
+g.save();g.translate(-11*lift,0);g.scale(1+collapse*.09,1+lift*.08-collapse*.55)
+creatureFrame(4,0,537,510,460,164,147);g.restore()
+for(let k of [0,2,1]){
+let j=[0,.21,.105][k],v=smooth((u-.13-j)/.31)
+let x=(k-1)*(60+v*12),y=(k===1?-150:-110)*(1-v)-v*(k===1?29:41)-12*lift
+g.save();g.translate(x,y);g.rotate((k-1)*(.24+.87*v)-v*.27)
+if(v<1)flare(k,0,-8,64+42*v,t*.85,(1-v)*.68)
+let size=k===1?101:95
+creatureFrame(4,k*512,0,512,526,size,size,0,0,size*.51);g.restore()
+fallout((u-j-.39)/.34,x,.95,elColor[k])}}
+function steedFall(e){
+let u=clamp((e.fall||0)/1.18,0,1),rear=S(pi*clamp(u/.46,0,1)),fall=smooth((u-.23)/.45)
+let s=[3,4,5].includes(bearing(e))?-1:1
+g.save();g.translate(e.x,e.y)
+g.globalAlpha=1-smooth((u-.61)/.36);shadow(s*39*fall,0,91)
+g.translate(s*(-28*rear+35*fall),-12*rear-43*fall)
+g.rotate(s*(-.38*rear+1.27*fall))
+drawSteed({...e,x:0,y:0,walk:false,flash:0});g.restore()
+falloutAt(e,u,s)}
+function falloutAt(e,u,s){
+g.save();g.translate(e.x,e.y);fallout((u-.52)/.48,s*38,1.75,'#86ddff')
+for(let i=0;i<21;i++){
+let v=(u*1.35+i*.618)%1
+dot(S(i*4+v*3)*48+s*63*u,-v*153-27,3*(1-v)*(1-u),'#8affef')}
+g.restore()}
+
 function windTree(x,y,j,h,i){
 h=Math.round(h/8)*8
 g.save();g.translate(x,y);g.transform(1,0,.017*S(t*1.26+x*.008)+.009*S(t*2.17+i),1,0,0)
@@ -3118,15 +3258,6 @@ let r=st.rank,sprite=renderCell(23,r%3*418+1,r>=3?494:87,415,242,st.red)
 g.save();g.translate(ex,ey);g.rotate(Math.atan2(y-ey,x-ex))
 let len=Math.hypot(y-ey,x-ex)
 g.drawImage(sprite,-5,-11,len+6,20);g.restore()}
-function swordHands(st,angle){
-let col=[1,0,1,2,0,1][st.rank],fist=renderCell(23,418*col+9,860,404,358,st.red)
-g.save();g.rotate(angle)
-line(0,-10,0,19,'#171421',5);line(-1,-10,-1,18,'#8a7259',1)
-for(let v of [-3,10]){
-g.save();g.translate(0,v)
-if(v<0)g.scale(-1,1)
-g.drawImage(fist,-8.6,-6.25,15.1,12.5);g.restore()}
-g.restore()}
 
 let cleaveFX=null,waves=[]
 function flashWave(x,y,u,r,red=false){
@@ -3232,38 +3363,48 @@ g.drawImage(body,dx-gx,-base-gy,w,h);g.restore()}
 // Collision, map and masonry share all entrances, including the two east roads of Belograd.
 const forts=[
 {left:1150,right:2300,end:1328,open:[[430,610],[390,570]],south:[1867,2032]},
-{left:780,right:2690,end:1345,open:[[616,846],[475,927]],south:[1570,1870]}]
+{left:780,right:2690,end:1345,open:[[645,815],[613,797]],south:[1570,1870]}]
 function fort(){return forts[+!!q.north]}
 function nearFort(x,y){
 let {left,right,end}=fort()
-return y<end+54&&(Math.abs(x-left)<82||Math.abs(x-right)<82)||x>left-65&&x<right+65&&Math.abs(y-end)<70}
+return q.north&&y<152&&x>left-40&&x<right+40||y<end+54&&(Math.abs(x-left)<82||Math.abs(x-right)<82)||x>left-65&&x<right+65&&Math.abs(y-end)<70}
 function wallGrid(solid){
 let {left,right,end,open,south}=fort()
 for(let [i,x] of [left,right].entries()){
 let [a,b]=open[i];solid(x-32,0,64,a);solid(x-32,b,64,end-b)}
+if(q.north)solid(left,0,right-left,99)
 solid(left,end-23,south[0]-left,45);solid(south[1],end-23,right-south[1],45)}
 function fortTower(x,y,k,small){
 let h=small?165:247,w=h*.58
 let n=2*(+!!q.north)+(k&1)
 g.save()
-if(!small&&p.y<y&&p.y>y-h-50&&Math.abs(x-p.x)<64)g.globalAlpha=.22
+if(!small&&p.y<y&&p.y>y-h&&Math.abs(x-p.x)<46)g.globalAlpha=.52
 g.drawImage(armSheets[26],n*362+38,611,290,473,x-w/2,y-h,w,h)
 if(!small&&g.globalAlpha>.4){
 for(let j of [-1,1])light(x+j*w*.36,y-h*.686,40+5*S(t*7+x+j),'#ff962664')}
 g.restore()}
 function ramparts(small=false){
 let {left,right,end,open,south}=fort(),winter=!!q.north
+if(winter&& (small||cy<122)){
+let span=(right-left)/4,height=small?98:183
+for(let i=0;i<4;i++){
+let x=left+i*span
+if(!small&&(x+span<cam||x>cam+960/zoom))continue
+g.drawImage(armSheets[26],7,303,1429,298,x-2,100-height,span+4,height)
+if(!small)for(let f of [.18,.52,.86])light(x+span*f,33,38+5*S(t*5+f*62),'#ff9b344b')}
+for(let i=0;i<=4;i++)fortTower(left+i*span,106,i,small)}
 for(let [i,x] of [left,right].entries()){
 if(!small&&(x<cam-90||x>cam+960/zoom+90))continue
 let [a,b]=open[i]
 for(let [start,stop] of [[0,a],[b,end]]){
-let n=Math.ceil((stop-start)/243),height=(stop-start)/n
+if(winter&&start===0)start=90
+let n=Math.max(1,Math.round((stop-start)/286)),height=(stop-start)/n
 for(let j=0;j<n;j++){
 let y=start+j*height
 if(!small&&(y>cy+540/zoom+230||y+height<cy-15))continue
-g.drawImage(armSheets[25],winter?775:286,273,194,924,x-40,y-2,80,height+4)}
+g.drawImage(armSheets[25],winter?775:286,273,194,924,x-(winter?56:40),y-2,winter?112:80,height+4)}
 for(let j=1;j<=n;j++){
-let cap=Math.min(244,stop-start),y=start&&n>1?start+cap+(stop-start-cap)*(j-1)/(n-1):start+j*height
+let y=start+j*height
 if(small||y>=cy-5&&y<cy+540/zoom+252)fortTower(x,y,j,small)}
 }}
 if(!small&&end>cy+540/zoom+254)return
@@ -3479,7 +3620,7 @@ let yy=y-h-9
 if(id==='pier'){box(x+118,y+8,220,23,'#060d18ec');label(keyName('KeyT')+'   ·   Переправа к маяку',x+228,y+25,14,gold)}
 if(goal)gem(x,yy-25,8,'#ffcb71')
 label(name,x,yy,16,sealed?'#baafb5':gold)}
-function passage(kind){
+function passage(kind){crownMessage=null;
 prints.length=fallen.length=0;lastStep=detonation=null
 let b=document.createElement('canvas');b.width=960;b.height=540
 b.getContext('2d').drawImage(c,0,0,960,540)
@@ -3519,6 +3660,80 @@ line(x,y,x+(x-480)*.026,y+(down?12:-12),q.north?'#a6e2fcaa':'#faa251ac',1+i%2)}
 let text=down?(q.north?'Галерея стужи':'Тайник')+'   ·   '+q.depth+' этаж':q.north?'Белый предел':'Долина пепла'
 label(text,480,239,28,'#ffe7be');line(362,256,598,256,'#b29863',1);gem(480,256,5,gold)}
 g.restore()}
+
+// Three arcs share the same impact marker at 0.31 in a 0.61 clip.
+const strokeKeys=[
+ // load angle, finish, hip twist, front step, hand travel on load/release, change in stance
+ [-.41,1.05,-.13,.14,9,-14,0,9,-3,3,4],
+ [1.23,-.88,.17,-.16,7,3,17,7,-24,8,-2],
+ [-1.47,1.37,-.16,.22,13,-7,-43,10,5,1,7]]
+function strokePose(a,portrait=false){
+let id=a.stroke||0,k=strokeKeys[id],u=!portrait&&a.cd>0?.61-a.cd:0
+let cut=smooth((u-[.193,.222,.2][id])/[.175,.199,.171][id]),wind=smooth(u/.225)*(1-cut),drive=cut*(1-smooth((u-.399)/.211))
+let speed=S(pi*cut),blend=i=>k[i]*wind+k[i+1]*drive
+return {cross:id===0?wind+drive:0,arc:blend(0)-(id===1?-1:1)*.12*S(pi*clamp((u-.369)/.09,0,1)),lean:blend(2),step:k[4]*drive-3*wind,reach:k[5]*wind+k[7]*drive+speed*12,
+lift:k[6]*wind+k[8]*drive-speed*3,drop:blend(9),wind,drive,reverse:id===1}}
+function profileTorso(st,gx,gy,angle,z,age,swing){
+let {body,dx,base,w,h}=heroCell(2,st.rank,st.red)
+function part(points){
+g.save();g.beginPath()
+for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1])
+g.closePath();g.clip();g.drawImage(body,dx*.285,-base*.285,w*.285,h*.285);g.restore()}
+let col=[1,0,1,2,0,1][st.rank],fist=renderCell(23,418*col+9,860,404,358,st.red)
+function arm(far){
+let v=far?-5:10,x=gx-S(angle)*v,y=gy+C(angle)*v
+let ax=far?7:-5,ay=-96,dx=x-ax,dy=y-ay,d=Math.max(.1,Math.hypot(dx,dy))
+let bend=Math.sqrt(Math.max(4,21*21-.25*d*d))*(far?.75:1)
+let ex=ax+dx*.44-dy*bend/d,ey=ay+dy*.44+dx*bend/d
+steelArm(st,ex,ey,x-4*(x-ex)/Math.max(1,Math.hypot(x-ex,y-ey)),y-4*(y-ey)/Math.max(1,Math.hypot(x-ex,y-ey)))
+}
+arm(true)
+// Keep the breastplate, crest, cloak and skirts. The baked arm and fists are outside both cuts.
+let breast=[11,8,11,13,10,12][st.rank],throat=st.rank<3?-96:-105
+part([-86,-165,25,-165,25,throat-11,breast,throat-7,breast,throat,breast-1,-78,9,-65,8,-51,0,-38,-9,-49,-27,-46,-70,-31,-86,-41])
+if(!z.dropped){g.save();g.translate(gx,gy);trailBlade(st,age,swing,angle,z.reverse)
+g.rotate(angle);if(z.cross)g.scale(1,1-.42*z.wind);bladeArt(st,st.weapon===5?147:134);g.restore()}
+arm(false)
+// The near pauldron covers the upper arm seam.
+let cx=[-1,-6,-5,-6,-6,-5][st.rank],cy=st.rank<3?-91:-96
+part([cx-16,cy-11,cx+3,cy-13,cx+13,cy-5,cx+8,cy+4,cx-3,cy+11,cx-13,cy+6])
+g.save();g.translate(gx,gy);g.rotate(angle)
+if(!z.dropped){line(0,-10,0,18,'#211b23',4);line(-1,-10,-1,18,'#866944',1)}
+for(let v of [-5,10]){
+g.save();g.translate(0,v);if(v<0)g.scale(-1,1)
+g.drawImage(fist,-7.8,-6.1,14.4,12.2);g.restore()}
+g.restore()}
+
+// A moving air band followed on contact by a low thump and inharmonic steel overtones.
+function greatSound(contact,target){
+if(!ac||!volumes[0])return
+let id=p.stroke||0,r=p.tone??.5,detune=.94+.12*r,v=volumes[0],now=ac.currentTime
+if(!contact){
+let len=.123*(p.cycle||.83)/.61
+let start=[530,260,660][id]*detune,peak=[1790,2380,1340][id]*detune
+if(!noise)note(450,90,.16,v*.22,'noise')
+let source=ac.createBufferSource(),bp=ac.createBiquadFilter(),env=ac.createGain()
+source.buffer=noise;bp.type='bandpass';bp.Q.value=1.1
+bp.frequency.setValueAtTime(start,now);bp.frequency.exponentialRampToValueAtTime(peak,now+len*.8)
+bp.frequency.exponentialRampToValueAtTime(130,now+len+.14)
+env.gain.setValueAtTime(.0001,now);env.gain.linearRampToValueAtTime(v*.64,now+len*.83)
+env.gain.exponentialRampToValueAtTime(.0001,now+len+.15)
+source.connect(bp).connect(env).connect(ac.destination)
+source.start(now,r*.42);source.stop(now+len+.16)
+note(270*detune,54,len+.15,v*.38,'noise')
+return}
+let clang=target?.kind===0||target?.kind===1?.36:1
+let root=[384,468,279][id]*detune*(r>.5?1:.81)
+note([132,155,105][id],37,.39,v*.49)
+note(1000,84,.27,v*.58,'noise')
+note(5700,870,.093,v*.52*clang,'noise')
+for(let [n,k] of [1,2.38,4.14,6.51,8.93].entries()){
+let f=root*k;note(f,f*.989,(.62-.077*n)*clang+.08,v*clang*[.084,.11,.07,.046,.023][n],'sine',.003*n)}
+if(r>.5)note(root*3.47,root*3.41,.4,v*.072*clang,'sine',.078)
+else note(310,98,.19,v*.35,'noise',.082)
+note(820*detune,129,.21,v*.49,'noise',.043+r*.027)
+if(id===2)note(85,31,.49,v*.28,'sine',.054)}
+
 
 function loop(now){let d=Math.min(.05,(now-last)/1000);last=now;t+=d;if(mode==='play')update(d);frame();requestAnimationFrame(loop)}
 let last=performance.now()
