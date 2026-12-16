@@ -2418,6 +2418,8 @@ function heroStamp(pose,st,step=0,lift=0,attack=0){
 let {body,dx,base,w,h,gx,gy}=heroCell(pose,st.rank,st.red),scale=.285
 let rear=pose===1||pose===8,front=!pose
 g.save();g.scale(scale,scale)
+if(pose===1){
+g.beginPath();g.moveTo(-300,-550);g.lineTo(300,-550);g.lineTo(300,40);g.lineTo(-300,40);g.lineTo(-300,-176);g.lineTo(-74,-176);g.lineTo(-61,-270);g.lineTo(-103,-330);g.lineTo(-300,-330);g.closePath();g.clip()}
 if(!step)g.drawImage(body,dx,-base,w,h)
 else{
 let split=pose===3?306:rear?345:358,k=body.width/w,m=body.height/h
@@ -2425,14 +2427,15 @@ for(let side of [-1,1]){
 let start=side<0?0:-dx,W=side<0?-dx:w+dx
 g.save();g.translate(0,split-base)
 g.rotate(step*side*(pose===3?.28:rear?.14:.18))
-g.drawImage(body,start*k,(split-10)*m,W*k,body.height-(split-10)*m,dx+start,-10,W,h-split-10*Math.max(0,step*side));g.restore()}
+let legs=pose===0&&lift?heroCell(9,st.rank,st.red).body:body
+g.drawImage(legs,start*k,(split-10)*m,W*k,legs.height-(split-10)*m,dx+start,-10,W,h-split-10*Math.max(0,step*side));g.restore()}
 g.drawImage(body,0,0,body.width,split*m,dx,-base,w,split)}
 g.restore()}
 function mailSven(a,portrait=false){
 let st=knightStyle(),dir=portrait?1:bearing(a),rear=dir>=5,side=dir===0||dir===4
 let step=portrait||!a.walk?0:S(a.phase*pi/4),age=.61-a.cd,swing=!portrait&&a.cd>0,wind=swing?clamp(age/.22,0,1):0,cut=swing?clamp((age-.21)/.17,0,1):0,back=swing?clamp(a.cd/.21,0,1):0
 let lift=(p.shout||0)/.85,attack=wind*back,lunge=S(pi*cut)*back
-let pose=rear?(dir===6?1:8):side?(swing&&age>.19&&age<.44?2:a.walk||swing?3:0):dir===2&&a.walk?9:0
+let pose=rear?(dir===6?1:8):side?(swing&&age>.19&&age<.44?2:a.walk||swing?3:0):0
 let turnBlend=0
 if(!portrait){
 if(a.lastPose!==pose||a.lastDir!==dir){a.lastPose=pose;a.lastDir=dir;a.poseTime=t}
@@ -2460,13 +2463,19 @@ let base=rear?dir===6?.47:.83:side?.64:.84
 let angle=base+(-1.13*wind+2.85*cut)*back+step*.055-lift*.56
 if(dir===6)angle=.68+back*(1.55*wind-2.51*cut)
 if(dir===2)angle=.92+back*(-.6+2.64*cut)
-g.rotate(angle-cast*.68);bladeArt(st,st.weapon===5?147:134);g.restore()}
-if(rear)heldBlade()
+angle-=cast*.68
+g.save();g.rotate(angle);bladeArt(st,st.weapon===5?147:134);g.restore()
+swordHands(st,angle,pose);g.restore()}
+if(rear){
+if(pose===1){
+line(-25,-92,-24,-72,st.steel,14);line(-27,-89,-26,-72,st.trim,2)
+line(-24,-72,-7,-75,st.steel,11)}
+heldBlade()}
 g.save()
 if(!pose||pose===9)g.scale(-1,1)
 if(side&&pose===0)g.scale(.86,1)
 if(rear&&dir!==6)g.scale(.88,1)
-heroStamp(pose,st,step)
+heroStamp(pose,st,step,dir===2&&a.walk)
 g.restore()
 if(!portrait&&!rear)heldBlade()
 if(st.rank>=4||st.red)for(let i=0;i<10;i++){let v=(t*.77+i*.618)%1;g.globalAlpha=1-v;dot(-24+S(t*4+i*23)*24-v*14,-95-v*47,1.3,st.ice)}
@@ -2524,6 +2533,25 @@ let x=left[col],y=top[row],w=left[col+1]-x,h=top[row+1]-y
 let H=[85,130,119,145][row]
 if(!row)g.scale(1+S(t*6)*.08,1-S(t*6)*.09)
 creatureFrame(6,x,y,w,h,w*H/h,H,row?u:0)}
+g.restore()}
+function swordHands(st,angle,pose){
+let s=Math.sin(angle),c=Math.cos(angle)
+let elbow=pose===1?[-49,-5]:pose===8?[-22,16]:pose===2?[-27,1]:pose===3?[-26,-1]:[-30,-12]
+let x=-s*11,y=c*11
+g.save()
+g.translate(...elbow);g.rotate(Math.atan2(y-elbow[1],x-elbow[0]))
+let d=Math.hypot(x-elbow[0],y-elbow[1])
+plate([0,-6,d-3,-4,d,4,0,7,-4,0],st.trim,st.steel)
+for(let i=0;i<3;i++){let u=i*d*.22;line(u,-5,u+2,5,'#0e122a',1.8);line(u+1,-4,u+3,1,st.trim,.9)}
+gem(4,-1,2.4,st.ice);g.restore()
+g.save();g.rotate(angle)
+line(0,-11,0,19,'#101327',6);line(-1,-10,-1,18,st.steel,2)
+gem(0,19,3.8,st.trim)
+for(let v of [-2,10]){
+g.save();g.translate(0,v)
+plate([-6,-5,4,-5,6,-2,5,5,-4,5,-6,2],st.trim,st.steel)
+for(let k=-3;k<=3;k+=2){line(-4,k,4,k,'#0b1326',1);line(-3,k+.7,1,k+.7,st.trim,.65)}
+plate([-6,-4,-1,-5,1,-2,-4,1],st.trim,st.steel);g.restore()}
 g.restore()}
 
 function mapPins(){
